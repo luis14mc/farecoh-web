@@ -103,24 +103,7 @@ const jsonLd = {
       </div>
     </section>
 
-    <section class="pj-section pj-section--soft">
-      <div class="pj-wrap">
-        <div class="pj-head">
-          <div>
-            <p class="pj-eyebrow">Agenda</p>
-            <h2 class="pj-h2" style="margin:0">Próximas presentaciones</h2>
-          </div>
-          <a class="pj-link" href={projectPath(project.slug, "agenda")}>Ver agenda completa</a>
-        </div>
-        {upcoming.length ? (
-          <div class="pj-stack">{upcoming.map((activity) => <ActivityCard activity={activity} today={today} projectSlug={project.slug} />)}</div>
-        ) : (
-          <div class="pj-empty"><strong>No hay presentaciones próximas publicadas.</strong>Consulta la agenda completa para ver el historial.</div>
-        )}
-      </div>
-    </section>
-
-    <section class="pj-section pj-section--soft">
+    <section class="pj-section">
       <div class="pj-wrap">
         <div class="pj-head">
           <div>
@@ -137,18 +120,23 @@ const jsonLd = {
       </div>
     </section>
 
-    {indicators.length > 0 && (
-      <section class="pj-section pj-impact" aria-labelledby="impacto">
-        <div class="pj-wrap">
-          <p class="pj-eyebrow">Alcance</p>
-          <h2 id="impacto" class="pj-h2">Resultados registrados</h2>
-          <p class="pj-lead pj-impact__note">Cifras calculadas a partir de las actividades confirmadas por el equipo de FARECOH. Se actualizan conforme se valida cada presentación.</p>
-          <dl class="pj-impact__grid">
-            {indicators.map((item) => <div><dt>{item.label}</dt><dd>{item.value!.toLocaleString("es-HN")}</dd></div>)}
-          </dl>
+
+    <section class="pj-section pj-section--soft">
+      <div class="pj-wrap">
+        <div class="pj-head">
+          <div>
+            <p class="pj-eyebrow">Agenda</p>
+            <h2 class="pj-h2" style="margin:0">Próximas presentaciones</h2>
+          </div>
+          <a class="pj-link" href={projectPath(project.slug, "agenda")}>Ver agenda completa</a>
         </div>
-      </section>
-    )}
+        {upcoming.length ? (
+          <div class="pj-stack">{upcoming.map((activity) => <ActivityCard activity={activity} today={today} projectSlug={project.slug} />)}</div>
+        ) : (
+          <div class="pj-empty"><strong>No hay presentaciones próximas publicadas.</strong>Consulta la agenda completa para ver el historial.</div>
+        )}
+      </div>
+    </section>
   </ProjectShell>
   <Lightbox />
 </InstitutionalLayout>
