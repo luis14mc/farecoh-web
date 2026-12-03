@@ -7,6 +7,7 @@ import StitchAbout from "@/components/institutional/StitchAbout.astro";
 import StitchImpact from "@/components/institutional/StitchImpact.astro";
 import StitchEvents from "@/components/institutional/StitchEvents.astro";
 import StitchCta from "@/components/institutional/StitchCta.astro";
+import StitchPress from "@/components/institutional/StitchPress.astro";
 
 import {
   FARECOH_CONTEXT,
@@ -147,6 +148,8 @@ const stats = [
   <!-- ───────────────────────────────────────────────────────────────
        CTA — Únete a nuestra misión
   ──────────────────────────────────────────────────────────────── -->
+  <StitchPress />
+
   <StitchCta
     headline="Únase a nuestra misión"
     body={FARECOH_WHY_SUPPORT.join}

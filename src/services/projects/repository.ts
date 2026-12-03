@@ -349,6 +349,17 @@ export function listPosts(projectId: string, { includeDrafts = false, category =
   );
 }
 
+/** Últimas notas publicadas de todos los proyectos publicados (portada del sitio). */
+export function listLatestPublishedPosts(limit = 3) {
+  return queryRows<Post & { project_slug: string; project_title: string }>(
+    `SELECT q.*, p.slug AS project_slug, p.title AS project_title
+     FROM (${postSelect} WHERE n.status = 'published' AND n.published_at <= now()) q
+     JOIN public.projects p ON p.id = q.project_id AND p.status = 'published'
+     ORDER BY q.published_at DESC LIMIT $1`,
+    [limit],
+  );
+}
+
 export function getPostBySlug(projectId: string, slug: string, { includeDrafts = false } = {}) {
   return queryOne<Post>(
     `${postSelect} WHERE n.project_id = $1 AND n.slug = $2 AND ($3 OR (n.status = 'published' AND n.published_at <= now()))`,

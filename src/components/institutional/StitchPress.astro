@@ -1,0 +1,96 @@
+---
+/** Portada: últimas notas de prensa de los proyectos. Se oculta si no hay notas publicadas. */
+import { listLatestPublishedPosts } from "@/services/projects/repository";
+import { markdownToText } from "@/services/projects/markdown";
+import { POST_CATEGORY_LABELS } from "@/services/projects/validation";
+
+const posts = await listLatestPublishedPosts(3).catch(() => []);
+const date = (value: string | null) =>
+  value ? new Intl.DateTimeFormat("es-HN", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Tegucigalpa" }).format(new Date(value)) : "";
+const newsHref = posts[0] ? `/proyectos/${posts[0].project_slug}/noticias` : "/proyectos";
+---
+
+{posts.length > 0 && (
+  <section id="notas-de-prensa" class="fc-press" aria-labelledby="press-title">
+    <div class="fc-press__inner">
+      <header class="fc-press__head">
+        <div class="fc-press__headline">
+          <p class="fc-press__eyebrow"><span>Notas de prensa</span><span class="fc-press__rule" aria-hidden="true"></span></p>
+          <h2 id="press-title" class="fc-press__title">Lo que está pasando en las comunidades</h2>
+          <p class="fc-press__sub">Cobertura de nuestras presentaciones y proyectos culturales en Honduras.</p>
+        </div>
+        <a href={newsHref} class="fc-press__link">
+          <span>Ver todas las notas</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+        </a>
+      </header>
+
+      <div class="fc-press__grid">
+        {posts.map((post, index) => {
+          const href = `/proyectos/${post.project_slug}/noticias/${post.slug}`;
+          return (
+            <article class:list={["fc-press__card", { "fc-press__card--lead": index === 0 }]}>
+              <a href={href} class="fc-press__media" tabindex="-1" aria-hidden="true">
+                {post.cover_media_id
+                  ? <img src={`/media/${post.cover_media_id}${index === 0 ? "" : "?s=thumb"}`} alt="" loading="lazy" decoding="async" />
+                  : <span class="fc-press__placeholder" />}
+              </a>
+              <div class="fc-press__body">
+                <p class="fc-press__meta">
+                  <span>{POST_CATEGORY_LABELS[post.category]}</span>
+                  {post.municipality_name && <span>· {post.municipality_name}</span>}
+                </p>
+                <h3 class="fc-press__name"><a href={href}>{post.title}</a></h3>
+                <p class="fc-press__excerpt">{post.summary ?? markdownToText(post.body_md, 160)}</p>
+                <p class="fc-press__foot">
+                  <time datetime={post.published_at!}>{date(post.published_at)}</time>
+                  <span>{post.project_title}</span>
+                </p>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+)}
+
+<style>
+  .fc-press { background: #fff; padding-block: clamp(3.5rem, 7vw, 6rem); font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .fc-press__inner { width: min(100% - 2.5rem, 1280px); margin-inline: auto; }
+  .fc-press__head { display: flex; flex-direction: column; gap: 1rem; align-items: flex-start; justify-content: space-between; margin-bottom: 2.5rem; }
+  @media (min-width: 768px) { .fc-press__head { flex-direction: row; align-items: flex-end; gap: 2rem; } }
+  .fc-press__headline { display: flex; flex-direction: column; gap: 0.4rem; max-width: 42rem; }
+  .fc-press__eyebrow { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-family: "Plus Jakarta Sans", -apple-system, sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #0069a8; }
+  .fc-press__rule { width: 3rem; height: 2px; border-radius: 2px; background: currentColor; }
+  .fc-press__title { margin: 0; font-family: "Plus Jakarta Sans", -apple-system, sans-serif; font-size: clamp(1.75rem, 3vw + 0.5rem, 2.5rem); line-height: 1.2; font-weight: 700; letter-spacing: -0.025em; color: #005082; }
+  .fc-press__sub { margin: 0; font-size: 1rem; line-height: 1.6; color: #404750; }
+  .fc-press__link { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1.15rem; border-radius: 10px; background: #eff4f8; color: #005082; font-weight: 600; font-size: 0.9375rem; text-decoration: none; white-space: nowrap; transition: background-color 180ms ease; }
+  .fc-press__link:hover { background: #dcebf5; }
+
+  .fc-press__grid { display: grid; gap: 1.5rem; }
+  @media (min-width: 900px) {
+    .fc-press__grid { grid-template-columns: 1.35fr 1fr; grid-template-rows: auto auto; }
+    .fc-press__card--lead { grid-row: span 2; }
+  }
+  .fc-press__card { display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: #fff; border: 1px solid #e4ecf2; transition: box-shadow 240ms ease, transform 240ms ease; }
+  .fc-press__card:hover { box-shadow: 0 18px 40px -22px rgba(8, 46, 82, 0.35); transform: translateY(-2px); }
+  @media (min-width: 900px) {
+    .fc-press__card:not(.fc-press__card--lead) { flex-direction: row; }
+    .fc-press__card:not(.fc-press__card--lead) .fc-press__media { width: 42%; flex-shrink: 0; aspect-ratio: auto; }
+  }
+  .fc-press__media { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #00507c; }
+  .fc-press__card--lead .fc-press__media { aspect-ratio: 16 / 10; }
+  .fc-press__media img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .fc-press__card:hover .fc-press__media img { transform: scale(1.04); }
+  .fc-press__placeholder { display: block; width: 100%; height: 100%; background: linear-gradient(135deg, #00507c, #0069a8); }
+  .fc-press__body { display: flex; flex: 1; flex-direction: column; gap: 0.6rem; padding: 1.35rem 1.5rem 1.5rem; }
+  .fc-press__meta { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #0069a8; }
+  .fc-press__name { margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.015em; }
+  .fc-press__card--lead .fc-press__name { font-size: clamp(1.35rem, 2vw, 1.75rem); }
+  .fc-press__name a { color: #005082; text-decoration: none; }
+  .fc-press__name a:hover { color: #0069a8; }
+  .fc-press__excerpt { margin: 0; font-size: 0.9375rem; line-height: 1.6; color: #404750; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .fc-press__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin: auto 0 0; padding-top: 0.75rem; border-top: 1px solid #eef2f6; font-size: 0.8rem; color: #5b6572; }
+  .fc-press a:focus-visible { outline: 2px solid #0069a8; outline-offset: 3px; border-radius: 6px; }
+</style>
