@@ -1,3 +1,12 @@
+# Proyecto de un solo paquete. «packages» es obligatorio para pnpm 9 (Railpack).
+packages:
+  - "."
+
+# Dependencias con scripts de instalación permitidos (pnpm 10+).
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+
 allowBuilds:
   esbuild: true
   sharp: true
