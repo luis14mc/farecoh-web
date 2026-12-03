@@ -79,6 +79,11 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
     name: "2026-12-03-logos-oficiales",
     run: (client) => attachPartnerLogos(client),
   },
+  {
+    // Portada de la campaña entregada por FARECOH (plaza navideña).
+    name: "2026-12-03-portada-navidad-de-paz",
+    run: (client) => attachCover(client),
+  },
 ];
 
 const { values } = parseArgs({ options: { operational: { type: "boolean" } } });
@@ -320,4 +325,23 @@ async function attachPartnerLogos(client: import("pg").PoolClient) {
     partners.push({ ...partner, media_id: media.rows[0].id });
   }
   await client.query("UPDATE public.projects SET partners = $2::jsonb WHERE id = $1", [project.id, JSON.stringify(partners)]);
+}
+
+/** Pone la portada de la campaña solo si el proyecto aún no tiene una. */
+async function attachCover(client: import("pg").PoolClient) {
+  const image = await processImage(
+    await readFile(new URL("../database/seeds/assets/portada-navidad-de-paz.png", import.meta.url)),
+    "cover",
+  );
+  await client.query(
+    `WITH target AS (
+       SELECT id FROM public.projects WHERE slug = 'navidad-de-paz-arte-y-esperanza' AND cover_media_id IS NULL
+     ), media AS (
+       INSERT INTO public.project_media (project_id, kind, width, height, bytes, thumb, original_name, caption, credit, uploaded_by)
+       SELECT id, 'cover', $1, $2, $3, $4, 'portada-navidad-de-paz.png', 'Plaza navideña junto a una iglesia colonial', 'FARECOH', 'seed'
+       FROM target RETURNING id, project_id
+     )
+     UPDATE public.projects p SET cover_media_id = media.id FROM media WHERE p.id = media.project_id`,
+    [image.width, image.height, image.bytes, image.thumb],
+  );
 }
