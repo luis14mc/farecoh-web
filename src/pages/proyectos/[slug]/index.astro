@@ -98,13 +98,6 @@ const jsonLd = {
         <div>
           <p class="pj-eyebrow">Sobre el proyecto</p>
           <h2 class="pj-h2">{project.tagline ?? project.title}</h2>
-          {project.planned_scope && (
-            <dl class="pj-scope">
-              <div><dt>Alcance previsto</dt><dd>{project.planned_scope}</dd></div>
-              {confirmedMunicipalities > 0 && <div><dt>Municipios confirmados</dt><dd>{confirmedMunicipalities}</dd></div>}
-              {period && <div><dt>Periodo</dt><dd>{period}</dd></div>}
-            </dl>
-          )}
         </div>
         {project.body_md && <div class="pj-prose" set:html={renderMarkdown(project.body_md)} />}
       </div>
