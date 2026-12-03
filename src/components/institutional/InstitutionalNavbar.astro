@@ -2,7 +2,7 @@
 import { FARECOH_METADATA } from "@/data/farecoh";
 
 interface Props {
-  readonly active?: "home" | "about" | "programs" | "events" | "board" | "partners" | "donations";
+  readonly active?: "home" | "about" | "programs" | "events" | "projects" | "board" | "partners" | "donations";
   readonly transparent?: boolean;
 }
 
@@ -14,6 +14,7 @@ const resolveActive = (): Props["active"] => {
   if (path.startsWith("/sobre-nosotros") || path.startsWith("/nosotros")) return "about";
   if (path.startsWith("/programas")) return "programs";
   if (path.startsWith("/eventos")) return "events";
+  if (path.startsWith("/proyectos")) return "projects";
   if (path.startsWith("/junta-directiva")) return "board";
   if (path.startsWith("/alianzas")) return "partners";
   if (path.startsWith("/donaciones")) return "donations";
@@ -31,6 +32,7 @@ const navItems: ReadonlyArray<{
   { label: "Nosotros", href: "/sobre-nosotros", key: "about", desc: "Misión y causa social" },
   { label: "Programas", href: "/programas", key: "programs", desc: "Formación orquestal y coral" },
   { label: "Eventos", href: "/eventos", key: "events", desc: "Cartelera cultural" },
+  { label: "Proyectos", href: "/proyectos", key: "projects", desc: "Campañas y notas de prensa" },
 ];
 
 const programLinks = [
