@@ -53,6 +53,11 @@ const COVERAGE = {
  */
 const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClient) => Promise<void> }> = [
   { name: "2026-12-03-cobertura-valle-de-angeles", run: (client) => addCoverage(client, COVERAGE.valleDeAngeles) },
+  {
+    // Publicación aprobada por FARECOH: se retira solo el recordatorio «[Completar…]».
+    name: "2026-12-03-publicar-santa-lucia-y-valle-de-angeles",
+    run: (client) => publishPosts(client, [COVERAGE.santaLucia.slug, COVERAGE.valleDeAngeles.slug]),
+  },
 ];
 
 const { values } = parseArgs({ options: { operational: { type: "boolean" } } });
@@ -196,6 +201,33 @@ async function addCoverage(client: import("pg").PoolClient, coverage: Coverage) 
   }
   await client.query("UPDATE public.project_posts SET cover_media_id = $1 WHERE id = $2", [coverId, postId]);
   console.log(`Cobertura «${coverage.title}» creada en borrador con ${photos.length} fotos.`);
+}
+
+/** Publica notas en borrador quitando el párrafo de pendientes. No toca notas ya publicadas. */
+async function publishPosts(client: import("pg").PoolClient, slugs: string[]) {
+  const { rows } = await client.query<{ id: string; slug: string; body_md: string }>(
+    `SELECT n.id, n.slug, n.body_md FROM public.project_posts n JOIN public.projects p ON p.id = n.project_id
+     WHERE p.slug = $1 AND n.slug = ANY($2::text[]) AND n.status = 'draft'
+     ORDER BY n.activity_date NULLS FIRST`,
+    [PROJECT_SLUG, slugs],
+  );
+  for (const [index, post] of rows.entries()) {
+    const body = post.body_md
+      .split(/\n{2,}/)
+      .filter((paragraph) => !/^\[(completar|pendiente)/i.test(paragraph.trim()))
+      .join("\n\n");
+    await client.query(
+      // Escalonadas por fecha de actividad: la más reciente queda primera en el listado.
+      `UPDATE public.project_posts SET body_md = $1, status = 'published',
+         published_at = COALESCE(published_at, now() - make_interval(mins => $3)) WHERE id = $2`,
+      [body, post.id, rows.length - 1 - index],
+    );
+    await client.query(
+      "INSERT INTO public.audit_logs (action, entity, entity_id, performed_by) VALUES ('project_post_published', 'project_posts', $1, 'seed')",
+      [post.id],
+    );
+    console.log(`Nota publicada: ${post.slug}`);
+  }
 }
 
 async function applyContentPatches(client: import("pg").PoolClient) {
