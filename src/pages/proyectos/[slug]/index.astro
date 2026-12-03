@@ -187,8 +187,9 @@ const jsonLd = {
 
 <style>
   .pjh { position: relative; isolation: isolate; overflow: hidden; color: #fff; background: radial-gradient(90% 120% at 100% 0%, rgba(0,165,223,0.28), transparent 55%), linear-gradient(160deg, #0b2f63 0%, var(--pj-navy) 70%); }
-  .pjh__bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+  .pjh__bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 70% center; }
   .pjh--cover::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8,36,81,0.92) 0%, rgba(8,36,81,0.7) 50%, rgba(8,36,81,0.25) 100%); }
+  @media (max-width: 767px) { .pjh--cover::before { background: linear-gradient(180deg, rgba(8,36,81,0.82), rgba(8,36,81,0.9)); } }
   .pjh::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, var(--pj-gold), transparent 70%); }
   .pjh__inner { display: grid; justify-items: start; gap: 1rem; padding-block: clamp(4.5rem, 10vw, 8rem); }
   .pjh__period { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--pj-gold); }
