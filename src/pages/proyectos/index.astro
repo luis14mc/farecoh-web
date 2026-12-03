@@ -5,6 +5,8 @@ import { listProjects } from "@/services/projects/repository";
 import { formatPeriod, mediaUrl, projectPath } from "@/services/projects/public";
 
 const projects = await listProjects().catch(() => []);
+// Mientras haya un solo proyecto publicado, /proyectos lleva directo a él.
+if (projects.length === 1) return Astro.redirect(projectPath(projects[0].slug), 302);
 const title = "Proyectos y campañas culturales | FARECOH";
 const description = "Proyectos de FARECOH que llevan la música y el arte a las comunidades de Honduras: agenda de presentaciones, noticias y memoria de cada iniciativa.";
 ---
