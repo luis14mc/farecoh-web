@@ -58,6 +58,11 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
     name: "2026-12-03-publicar-santa-lucia-y-valle-de-angeles",
     run: (client) => publishPosts(client, [COVERAGE.santaLucia.slug, COVERAGE.valleDeAngeles.slug]),
   },
+  {
+    // Confirmado por FARECOH: en ambas presentaciones tocó el Trío Jazz.
+    name: "2026-12-03-trio-jazz-santa-lucia-y-valle",
+    run: (client) => confirmTrioJazz(client),
+  },
 ];
 
 const { values } = parseArgs({ options: { operational: { type: "boolean" } } });
@@ -228,6 +233,34 @@ async function publishPosts(client: import("pg").PoolClient, slugs: string[]) {
     );
     console.log(`Nota publicada: ${post.slug}`);
   }
+}
+
+async function confirmTrioJazz(client: import("pg").PoolClient) {
+  const replacements: Array<[string, string, string]> = [
+    [COVERAGE.santaLucia.slug,
+      "los músicos interpretaron un repertorio con voz, guitarra eléctrica, bajo y batería.",
+      "el **Trío Jazz** de la campaña interpretó un repertorio con voz, guitarra eléctrica, bajo y batería."],
+    [COVERAGE.valleDeAngeles.slug,
+      "los músicos de la campaña —identificados con camisetas del proyecto— interpretaron un repertorio",
+      "el **Trío Jazz** de la campaña —identificado con camisetas del proyecto— interpretó un repertorio"],
+  ];
+  for (const [slug, from, to] of replacements) {
+    await client.query(
+      `UPDATE public.project_posts n SET body_md = replace(n.body_md, $2, $3)
+       FROM public.projects p WHERE p.id = n.project_id AND p.slug = $4 AND n.slug = $1`,
+      [slug, from, to, PROJECT_SLUG],
+    );
+  }
+  // La agrupación en la agenda (por si fue cambiada a mano).
+  await client.query(
+    `UPDATE public.project_activities a SET group_id = g.id
+     FROM public.project_groups g, public.project_municipalities m, public.projects p
+     WHERE p.slug = $1 AND a.project_id = p.id AND g.project_id = p.id AND g.slug = 'trio-jazz-latin-jazz'
+       AND m.id = a.municipality_id AND ((m.slug = 'santa-lucia' AND a.activity_date = DATE '2026-11-27')
+         OR (m.slug = 'valle-de-angeles' AND a.activity_date = DATE '2026-12-01'))`,
+    [PROJECT_SLUG],
+  );
+  console.log("Trío Jazz confirmado en Santa Lucía y Valle de Ángeles.");
 }
 
 async function applyContentPatches(client: import("pg").PoolClient) {
