@@ -1,1 +1,1 @@
-web: node ./dist/server/entry.mjs
+web: pnpm start:railway
