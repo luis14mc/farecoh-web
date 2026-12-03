@@ -200,7 +200,8 @@ const jsonLd = {
   .pj-partners { border-bottom: 1px solid var(--pj-line); }
   .pj-partners__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 3rem; padding-block: 1.75rem; }
   .pj-partners__item { display: grid; place-items: center; min-height: 3.5rem; text-decoration: none; }
-  .pj-partners__item img { max-height: 3.5rem; max-width: 11rem; width: auto; object-fit: contain; }
+  .pj-partners__item img { max-height: 3.25rem; max-width: 10rem; width: auto; object-fit: contain; }
+  @media (min-width: 768px) { .pj-partners__item img { max-height: 4.25rem; max-width: 13rem; } }
   .pj-partners__item span { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pj-navy); }
 
   .pj-about { display: grid; gap: 2.5rem; }
