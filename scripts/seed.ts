@@ -4,6 +4,57 @@ import { hashPassword } from "../src/lib/auth.ts";
 import { getDbPool } from "../src/lib/db.ts";
 import { processImage } from "../src/services/projects/image.ts";
 
+const PROJECT_SLUG = "navidad-de-paz-arte-y-esperanza";
+const AGENDA_LINK = `Consulta las [próximas presentaciones](/proyectos/${PROJECT_SLUG}/agenda) en la agenda del proyecto.`;
+const ABOUT = "Navidad de Paz, Arte y Esperanza es una iniciativa cultural de FARECOH en colaboración con la Secretaría de las Culturas, las Artes y los Patrimonios de los Pueblos de Honduras (SECAPPH), que lleva presentaciones musicales a municipios de Francisco Morazán durante la temporada navideña.";
+const TODO = "[Completar antes de publicar: repertorio interpretado, nombre de la agrupación y de sus integrantes, cifras de asistencia validadas y declaraciones con nombre y cargo.]";
+
+interface Coverage {
+  municipality: string;
+  date: string;
+  folder: string;
+  slug: string;
+  title: string;
+  summary: string;
+  paragraphs: string[];
+}
+
+/** Coberturas con registro fotográfico. Solo datos confirmados; lo demás queda marcado para completar. */
+const COVERAGE = {
+  santaLucia: {
+    municipality: "santa-lucia",
+    date: "2026-11-27",
+    folder: "santa-lucia",
+    slug: "musica-en-vivo-en-la-plaza-de-santa-lucia",
+    title: "Música en vivo en la plaza de Santa Lucía",
+    summary: "El viernes 27 de noviembre, Navidad de Paz, Arte y Esperanza llevó una presentación musical a la Plaza del parque de Santa Lucía, Francisco Morazán.",
+    paragraphs: [
+      "El viernes 27 de noviembre, el proyecto **Navidad de Paz, Arte y Esperanza** llegó a la Plaza del parque de Santa Lucía, Francisco Morazán, con una presentación musical en vivo para las familias del municipio.",
+      "Entre la iluminación navideña de la plaza, los músicos interpretaron un repertorio con voz, guitarra eléctrica, bajo y batería. La actividad contó con la participación de autoridades municipales y de representantes de la iniciativa, que compartieron unas palabras con el público.",
+    ],
+  },
+  valleDeAngeles: {
+    municipality: "valle-de-angeles",
+    date: "2026-12-01",
+    folder: "valle-de-angeles",
+    slug: "navidad-de-paz-arte-y-esperanza-llega-a-valle-de-angeles",
+    title: "Navidad de Paz, Arte y Esperanza llega a Valle de Ángeles",
+    summary: "El martes 1 de diciembre, los músicos de la campaña ofrecieron una presentación en vivo para las familias de Valle de Ángeles, Francisco Morazán.",
+    paragraphs: [
+      "El martes 1 de diciembre, el proyecto **Navidad de Paz, Arte y Esperanza** llevó su música a Valle de Ángeles, Francisco Morazán, con una presentación en vivo abierta a las familias del municipio.",
+      "Bajo el escenario techado, los músicos de la campaña —identificados con camisetas del proyecto— interpretaron un repertorio con voz, guitarra eléctrica, bajo y batería, acompañados por el banner oficial de la iniciativa.",
+    ],
+  },
+} satisfies Record<string, Coverage>;
+
+/**
+ * Parches de contenido: se aplican una sola vez por base de datos y quedan registrados.
+ * Sirven para cargar material nuevo en un proyecto que ya existe en producción.
+ */
+const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClient) => Promise<void> }> = [
+  { name: "2026-12-03-cobertura-valle-de-angeles", run: (client) => addCoverage(client, COVERAGE.valleDeAngeles) },
+];
+
 const { values } = parseArgs({ options: { operational: { type: "boolean" } } });
 const files = ["roles.sql", "events_pink_floyd.sql", "ticket_layouts.sql", "project_navidad_de_paz.sql"];
 if (values.operational) files.push("optional_pink_floyd_operational.sql");
@@ -34,8 +85,9 @@ try {
     }
     if (!projectExisted) {
       await attachInvitations(client);
-      await attachSantaLuciaCoverage(client);
+      await addCoverage(client, COVERAGE.santaLucia);
     }
+    await applyContentPatches(client);
     if (adminEmail && adminPassword) {
       const result = await client.query(
         `INSERT INTO public.users (email, password_hash, full_name, role_id)
@@ -98,48 +150,37 @@ async function attachInvitations(client: import("pg").PoolClient) {
   console.log("Proyecto «Navidad de Paz, Arte y Esperanza» creado con sus invitaciones.");
 }
 
+
 /**
- * Primera cobertura: Santa Lucía (27 nov). La presentación se marca como realizada
- * (hay registro fotográfico) y se crea la nota de prensa EN BORRADOR con su galería.
- * Sin cifras de asistencia: el equipo las registra solo si están validadas.
+ * Marca la presentación como realizada (si seguía «programada»), crea la nota EN BORRADOR
+ * y sube su galería. Idempotente: si la nota ya existe o la presentación no está, no hace nada.
  */
-async function attachSantaLuciaCoverage(client: import("pg").PoolClient) {
+async function addCoverage(client: import("pg").PoolClient, coverage: Coverage) {
   const { rows } = await client.query<{ project_id: string; activity_id: string; municipality_id: string }>(
     `SELECT a.project_id, a.id AS activity_id, a.municipality_id
      FROM public.project_activities a
      JOIN public.project_municipalities m ON m.id = a.municipality_id
      JOIN public.projects p ON p.id = a.project_id
-     WHERE p.slug = 'navidad-de-paz-arte-y-esperanza' AND m.slug = 'santa-lucia' AND a.activity_date = DATE '2026-11-27'`,
+     WHERE p.slug = $1 AND m.slug = $2 AND a.activity_date = $3::date`,
+    [PROJECT_SLUG, coverage.municipality, coverage.date],
   );
   const target = rows[0];
-  if (!target) return;
-  await client.query("UPDATE public.project_activities SET status = 'done' WHERE id = $1", [target.activity_id]);
+  if (!target) {
+    console.warn(`Cobertura omitida: no existe la presentación ${coverage.municipality} ${coverage.date}.`);
+    return;
+  }
+  const exists = await client.query("SELECT 1 FROM public.project_posts WHERE project_id = $1 AND slug = $2", [target.project_id, coverage.slug]);
+  if (exists.rowCount) return;
 
-  const body = [
-    "El viernes 27 de noviembre, el proyecto **Navidad de Paz, Arte y Esperanza** llegó a la Plaza del parque de Santa Lucía, Francisco Morazán, con una presentación musical en vivo para las familias del municipio.",
-    "",
-    "Entre la iluminación navideña de la plaza, los músicos interpretaron un repertorio con voz, guitarra eléctrica, bajo y batería. La actividad contó con la participación de autoridades municipales y de representantes de la iniciativa, que compartieron unas palabras con el público.",
-    "",
-    "## El arte nos une esta Navidad",
-    "",
-    "Navidad de Paz, Arte y Esperanza es una iniciativa cultural de FARECOH en colaboración con la Secretaría de las Culturas, las Artes y los Patrimonios de los Pueblos de Honduras (SECAPPH), que lleva presentaciones musicales a municipios de Francisco Morazán durante la temporada navideña.",
-    "",
-    "[Completar antes de publicar: repertorio interpretado, nombre de la agrupación y de sus integrantes, cifras de asistencia validadas y declaraciones con nombre y cargo.]",
-    "",
-    "Consulta las [próximas presentaciones](/proyectos/navidad-de-paz-arte-y-esperanza/agenda) en la agenda del proyecto.",
-  ].join("\n");
-
+  await client.query("UPDATE public.project_activities SET status = 'done' WHERE id = $1 AND status = 'scheduled'", [target.activity_id]);
+  const body = [...coverage.paragraphs, "## El arte nos une esta Navidad", ABOUT, TODO, AGENDA_LINK].join("\n\n");
   const post = await client.query<{ id: string }>(
     `INSERT INTO public.project_posts (project_id, slug, title, summary, body_md, category, municipality_id, activity_id, activity_date, status, created_by)
-     VALUES ($1, 'musica-en-vivo-en-la-plaza-de-santa-lucia', 'Música en vivo en la plaza de Santa Lucía',
-       'El viernes 27 de noviembre, Navidad de Paz, Arte y Esperanza llevó una presentación musical a la Plaza del parque de Santa Lucía, Francisco Morazán.',
-       $2, 'coverage', $3, $4, DATE '2026-11-27', 'draft', 'seed')
-     RETURNING id`,
-    [target.project_id, body, target.municipality_id, target.activity_id],
+     VALUES ($1, $2, $3, $4, $5, 'coverage', $6, $7, $8::date, 'draft', 'seed') RETURNING id`,
+    [target.project_id, coverage.slug, coverage.title, coverage.summary, body, target.municipality_id, target.activity_id, coverage.date],
   );
   const postId = post.rows[0].id;
-
-  const folder = new URL("../database/seeds/assets/santa-lucia/", import.meta.url);
+  const folder = new URL(`../database/seeds/assets/${coverage.folder}/`, import.meta.url);
   const photos: Array<{ file: string; caption: string }> = JSON.parse(await readFile(new URL("fotos.json", folder), "utf8"));
   let coverId: string | null = null;
   for (const [index, photo] of photos.entries()) {
@@ -154,5 +195,17 @@ async function attachSantaLuciaCoverage(client: import("pg").PoolClient) {
     coverId ??= saved[0].id;
   }
   await client.query("UPDATE public.project_posts SET cover_media_id = $1 WHERE id = $2", [coverId, postId]);
-  console.log(`Nota de Santa Lucía creada en borrador con ${photos.length} fotos.`);
+  console.log(`Cobertura «${coverage.title}» creada en borrador con ${photos.length} fotos.`);
+}
+
+async function applyContentPatches(client: import("pg").PoolClient) {
+  const project = await client.query("SELECT 1 FROM public.projects WHERE slug = $1", [PROJECT_SLUG]);
+  if (!project.rowCount) return;
+  await client.query("CREATE TABLE IF NOT EXISTS public.content_patches (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())");
+  for (const patch of CONTENT_PATCHES) {
+    const done = await client.query("SELECT 1 FROM public.content_patches WHERE name = $1", [patch.name]);
+    if (done.rowCount) continue;
+    await patch.run(client);
+    await client.query("INSERT INTO public.content_patches (name) VALUES ($1)", [patch.name]);
+  }
 }

@@ -48,6 +48,8 @@ No se puede publicar una nota que aún tenga texto `[Completar…]`.
 | Vista previa | `?vista-previa=1` muestra borradores solo a staff con acceso a `/admin/projects`; las páginas en borrador llevan `noindex`. |
 | SEO | Títulos/descripciones por página, `Project`, `MusicEvent` (agenda), `NewsArticle` (notas), migas de pan y entradas en `sitemap.xml`. |
 
+**Parches de contenido:** para cargar material nuevo en un proyecto que ya existe en producción (p. ej. fotos enviadas por el equipo), se agrega una entrada a `CONTENT_PATCHES` en `scripts/seed.ts`. Cada parche se aplica una sola vez por base (tabla `content_patches`) al arrancar el contenedor. Lo normal es subir el contenido desde el admin; los parches son para cargas preparadas por desarrollo.
+
 **Almacenamiento:** el disco de Railway es efímero, por eso las imágenes viven en PostgreSQL (`BYTEA`). Una nota con 15 fotos ocupa ~3 MB. Si el volumen crece mucho, migrar `project_media` a un bucket (Cloudflare R2/S3) cambiando solo `insertMedia`/`getMediaBinary`.
 
 **Pendiente (fases 3 y 4):** páginas por municipio (`/municipios/[slug]`), galería general por municipio, mapa interactivo de Francisco Morazán (los municipios ya admiten latitud y longitud) y memoria final del proyecto.
