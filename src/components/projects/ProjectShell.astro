@@ -3,6 +3,7 @@
  * Envoltura del micrositio de un proyecto: tokens visuales de campaña (Montserrat,
  * Playfair Display, paleta institucional) y navegación interna. Solo afecta a .pj.
  */
+import "@/styles/projects.css";
 import { projectPath } from "@/services/projects/public";
 
 interface Props {
@@ -41,98 +42,3 @@ const links = [
   </nav>
   <slot />
 </div>
-
-<style is:global>
-  .pj {
-    --pj-cyan: #00a5df;
-    --pj-blue: #006298;
-    --pj-blue-mid: #007dba;
-    --pj-gray: #454142;
-    --pj-navy: #082451;
-    --pj-gold: #c9ad60;
-    --pj-gold-soft: #f6f0de;
-    --pj-line: #e6e8ec;
-    --pj-bg-soft: #f7f8fa;
-    --pj-sans: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --pj-serif: "Playfair Display", Georgia, "Times New Roman", serif;
-    background: #fff;
-    color: var(--pj-gray);
-    font-family: var(--pj-sans);
-    padding-top: 80px; /* navbar fijo */
-  }
-  .pj-wrap { width: min(100% - 2.5rem, 1180px); margin-inline: auto; }
-  .pj h1, .pj h2, .pj h3 { color: var(--pj-navy); }
-  /* El sitio fija tipografía en .inst-root h1–h6; en el micrositio manda la línea de campaña. */
-  .inst-root .pj :is(h1, h2, h3, h4) { font-family: var(--pj-sans); letter-spacing: normal; }
-  .inst-root .pj :is(.pj-h2, .pjh__title, .pj-article__title, .pj-gallery__title, .pj-post__title, .pj-act__title, .pj-pcard__title, .pj-group h3, .pj-prose h2, .pj-article__card-title) {
-    font-family: var(--pj-serif);
-  }
-  .pj-serif { font-family: var(--pj-serif); }
-  .pj-eyebrow {
-    display: inline-flex; align-items: center; gap: 0.65rem; margin: 0 0 0.9rem;
-    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--pj-blue-mid);
-  }
-  .pj-eyebrow::before { content: ""; width: 2rem; height: 1.5px; background: var(--pj-gold); }
-  .pj-h2 { margin: 0 0 1rem; font-family: var(--pj-serif); font-weight: 600; font-size: clamp(1.75rem, 3.2vw, 2.6rem); line-height: 1.15; letter-spacing: -0.01em; }
-  .pj-lead { margin: 0; font-size: 1.0625rem; line-height: 1.75; max-width: 64ch; }
-  .pj-section { padding-block: clamp(3.5rem, 7vw, 6rem); }
-  .pj-section--soft { background: var(--pj-bg-soft); }
-  .pj-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; margin-bottom: 2rem; }
-  .pj-link { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; font-size: 0.9rem; color: var(--pj-blue); text-decoration: none; border-bottom: 1.5px solid var(--pj-gold); padding-bottom: 2px; }
-  .pj-link:hover { color: var(--pj-navy); }
-  .pj-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-    padding: 0.85rem 1.4rem; border-radius: 999px; font-weight: 600; font-size: 0.9375rem; text-decoration: none;
-    background: var(--pj-blue); color: #fff; border: 1.5px solid var(--pj-blue); transition: background-color 160ms ease, color 160ms ease;
-  }
-  .pj-btn:hover { background: var(--pj-navy); border-color: var(--pj-navy); }
-  .pj-btn--ghost { background: transparent; color: var(--pj-navy); border-color: var(--pj-navy); }
-  .pj-btn--ghost:hover { background: var(--pj-navy); color: #fff; }
-  .pj-btn--light { background: #fff; color: var(--pj-navy); border-color: #fff; }
-  .pj-btn--light:hover { background: var(--pj-gold-soft); border-color: var(--pj-gold-soft); color: var(--pj-navy); }
-  .pj-btn--outline-light { background: transparent; color: #fff; border-color: rgba(255,255,255,0.6); }
-  .pj-btn--outline-light:hover { background: rgba(255,255,255,0.12); color: #fff; border-color: #fff; }
-  .pj a:focus-visible, .pj button:focus-visible { outline: 2px solid var(--pj-cyan); outline-offset: 3px; border-radius: 6px; }
-  .pj-empty { padding: 2.5rem 1.5rem; text-align: center; border: 1px dashed #cfd5dd; border-radius: 14px; color: #6b6769; background: #fff; }
-  .pj-empty strong { display: block; color: var(--pj-navy); margin-bottom: 0.25rem; }
-  .pj-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-  .pj-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-  .pj-badge--scheduled { background: #e6f5fb; color: #006298; }
-  .pj-badge--done { background: #e8f5ee; color: #1e6b45; }
-  .pj-badge--rescheduled { background: #fbf4e3; color: #8a6d1d; }
-  .pj-badge--cancelled { background: #f6e8e9; color: #9b2c37; }
-  .pj-badge--pending { background: #f0f0f1; color: #5d595a; }
-
-  .pj-preview { position: sticky; top: 80px; z-index: 30; padding: 0.6rem 1.25rem; background: var(--pj-gold); color: var(--pj-navy); font-size: 0.85rem; text-align: center; }
-
-  .pj-subnav { border-bottom: 1px solid var(--pj-line); background: #fff; }
-  .pj-subnav__inner { display: flex; align-items: center; gap: 0.6rem; min-height: 3.25rem; font-size: 0.85rem; overflow-x: auto; scrollbar-width: none; }
-  .pj-subnav__crumb { color: #7b7678; text-decoration: none; white-space: nowrap; }
-  .pj-subnav__crumb:hover { color: var(--pj-blue); }
-  .pj-subnav__sep { color: #c3c0c1; }
-  .pj-subnav__title { font-weight: 600; color: var(--pj-navy); white-space: nowrap; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; }
-  .pj-subnav ul { display: flex; gap: 0.25rem; margin: 0 0 0 auto; padding: 0; list-style: none; }
-  .pj-subnav ul a { display: block; padding: 0.5rem 0.85rem; border-radius: 999px; color: var(--pj-gray); font-weight: 600; text-decoration: none; white-space: nowrap; }
-  .pj-subnav ul a:hover { background: var(--pj-bg-soft); color: var(--pj-navy); }
-  .pj-subnav ul a[aria-current="page"] { background: var(--pj-navy); color: #fff; }
-  @media (max-width: 720px) {
-    .pj-subnav__crumb, .pj-subnav__sep, .pj-subnav__title { display: none; }
-    .pj-subnav ul { margin: 0 auto; }
-  }
-
-  /* Contenido editorial (Markdown) */
-  .pj-prose { font-size: 1.0625rem; line-height: 1.8; color: #3b3738; }
-  .pj-prose > * + * { margin-top: 1.15rem; }
-  .pj-prose h2 { font-family: var(--pj-serif); font-weight: 600; font-size: 1.65rem; line-height: 1.25; margin-top: 2.25rem; }
-  .pj-prose h3 { font-weight: 700; font-size: 1.15rem; margin-top: 1.75rem; }
-  .pj-prose a { color: var(--pj-blue); text-decoration-color: var(--pj-gold); text-underline-offset: 3px; }
-  .pj-prose strong { color: var(--pj-navy); }
-  .pj-prose ul, .pj-prose ol { padding-left: 1.25rem; }
-  .pj-prose li + li { margin-top: 0.4rem; }
-  .pj-prose blockquote { margin-inline: 0; padding: 0.25rem 0 0.25rem 1.25rem; border-left: 3px solid var(--pj-gold); font-family: var(--pj-serif); font-style: italic; font-size: 1.3rem; line-height: 1.5; color: var(--pj-navy); }
-  .pj-prose blockquote p { margin: 0; }
-  .pj-prose hr { border: 0; height: 1px; background: var(--pj-line); margin-block: 2rem; }
-  .pj-prose figure { margin-inline: 0; }
-  .pj-prose figure img { width: 100%; height: auto; border-radius: 10px; }
-  .pj-prose figcaption { margin-top: 0.5rem; font-size: 0.85rem; color: #7b7678; }
-</style>
