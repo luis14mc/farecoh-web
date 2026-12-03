@@ -111,6 +111,36 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
       await publishPosts(client, [COVERAGE.chiminike.slug]);
     },
   },
+  {
+    // Confirmado por FARECOH: en la inauguración en Chiminike tocó la Latin Band.
+    name: "2026-12-03-latin-band-chiminike",
+    run: async (client) => {
+      await client.query(
+        `INSERT INTO public.project_groups (project_id, slug, name, sort_order)
+         SELECT id, 'latin-band', 'Latin Band', 5 FROM public.projects WHERE slug = $1
+         ON CONFLICT (project_id, slug) DO NOTHING`,
+        [PROJECT_SLUG],
+      );
+      await client.query(
+        `UPDATE public.project_activities a SET group_id = g.id, notes = NULL
+         FROM public.projects p, public.project_municipalities m, public.project_groups g
+         WHERE p.id = a.project_id AND m.id = a.municipality_id AND g.project_id = p.id AND g.slug = 'latin-band'
+           AND p.slug = $1 AND m.slug = 'distrito-central' AND a.activity_date = DATE '2026-11-20'`,
+        [PROJECT_SLUG],
+      );
+      await client.query(
+        `UPDATE public.project_posts n SET
+           body_md = replace(n.body_md, 'Jóvenes músicos interpretaron', 'Los jóvenes músicos de la **Latin Band** interpretaron'),
+           summary = replace(n.summary, 'con una presentación musical', 'con una presentación de la Latin Band')
+         FROM public.projects p WHERE p.id = n.project_id AND p.slug = $1 AND n.slug = $2`,
+        [PROJECT_SLUG, COVERAGE.chiminike.slug],
+      );
+      await client.query(
+        `UPDATE public.project_media SET caption = 'La Latin Band durante la inauguración en Chiminike.'
+         WHERE original_name = '01-banda.jpg' AND caption = 'La agrupación durante la inauguración en Chiminike.'`,
+      );
+    },
+  },
 ];
 
 const { values } = parseArgs({ options: { operational: { type: "boolean" } } });
