@@ -45,6 +45,18 @@ const COVERAGE = {
       "Bajo el escenario techado, los músicos de la campaña —identificados con camisetas del proyecto— interpretaron un repertorio con voz, guitarra eléctrica, bajo y batería, acompañados por el banner oficial de la iniciativa.",
     ],
   },
+  chiminike: {
+    municipality: "distrito-central",
+    date: "2026-11-20",
+    folder: "chiminike",
+    slug: "inauguracion-de-navidad-de-paz-arte-y-esperanza-en-chiminike",
+    title: "Inauguración de Navidad de Paz, Arte y Esperanza en Chiminike",
+    summary: "El viernes 20 de noviembre a las 6:00 p. m., Navidad de Paz, Arte y Esperanza abrió su temporada con una presentación musical en Chiminike, Tegucigalpa.",
+    paragraphs: [
+      "El viernes 20 de noviembre, a las 6:00 p. m., **Navidad de Paz, Arte y Esperanza** inauguró su recorrido con una presentación musical en Chiminike, Tegucigalpa.",
+      "Jóvenes músicos interpretaron un repertorio navideño con saxofones, flauta, metales y voz solista, ante un público de familias que llenó el espacio. Al terminar, muchas aprovecharon la decoración navideña para tomarse fotografías.",
+    ],
+  },
 } satisfies Record<string, Coverage>;
 
 /**
@@ -83,6 +95,21 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
     // Portada de la campaña entregada por FARECOH (plaza navideña).
     name: "2026-12-03-portada-navidad-de-paz",
     run: (client) => attachCover(client),
+  },
+  {
+    // Confirmado por FARECOH: la inauguración en Chiminike fue el 20 de noviembre a las 6:00 p. m.
+    name: "2026-12-03-cobertura-chiminike",
+    run: async (client) => {
+      await client.query(
+        `UPDATE public.project_activities a SET activity_time = '6:00 p. m.'
+         FROM public.projects p, public.project_municipalities m
+         WHERE p.id = a.project_id AND m.id = a.municipality_id AND p.slug = $1
+           AND m.slug = 'distrito-central' AND a.activity_date = DATE '2026-11-20'`,
+        [PROJECT_SLUG],
+      );
+      await addCoverage(client, COVERAGE.chiminike);
+      await publishPosts(client, [COVERAGE.chiminike.slug]);
+    },
   },
 ];
 
