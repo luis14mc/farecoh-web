@@ -63,6 +63,17 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
     name: "2026-12-03-trio-jazz-santa-lucia-y-valle",
     run: (client) => confirmTrioJazz(client),
   },
+  {
+    name: "2026-12-03-renombrar-trio-jazz",
+    run: async (client) => {
+      await client.query(
+        `UPDATE public.project_groups g SET name = 'Trío Jazz' FROM public.projects p
+         WHERE p.id = g.project_id AND p.slug = $1 AND g.slug = 'trio-jazz-latin-jazz'`,
+        [PROJECT_SLUG],
+      );
+      console.log("Agrupación renombrada: Trío Jazz.");
+    },
+  },
 ];
 
 const { values } = parseArgs({ options: { operational: { type: "boolean" } } });
