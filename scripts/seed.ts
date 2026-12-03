@@ -74,6 +74,11 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
       console.log("Agrupación renombrada: Trío Jazz.");
     },
   },
+  {
+    // Logos oficiales entregados por FARECOH para la franja de instituciones.
+    name: "2026-12-03-logos-oficiales",
+    run: (client) => attachPartnerLogos(client),
+  },
 ];
 
 const { values } = parseArgs({ options: { operational: { type: "boolean" } } });
@@ -284,4 +289,35 @@ async function applyContentPatches(client: import("pg").PoolClient) {
     await patch.run(client);
     await client.query("INSERT INTO public.content_patches (name) VALUES ($1)", [patch.name]);
   }
+}
+
+/** Asocia los logos oficiales a las instituciones del proyecto (se recortan los márgenes blancos). */
+async function attachPartnerLogos(client: import("pg").PoolClient) {
+  const files: Record<string, string> = {
+    FARECOH: "farecoh.png",
+    SECAPPH: "secapph.png",
+    "Somos Cultura": "somos-cultura.png",
+    "Navidad en mi Pueblo": "navidad-en-mi-pueblo.png",
+  };
+  const { rows } = await client.query<{ id: string; partners: Array<{ name: string; url?: string | null; media_id?: string | null }> }>(
+    "SELECT id, partners FROM public.projects WHERE slug = 'navidad-de-paz-arte-y-esperanza'",
+  );
+  const project = rows[0];
+  if (!project) return;
+  const { default: sharp } = await import("sharp");
+  const partners = [];
+  for (const partner of project.partners) {
+    const file = files[partner.name];
+    if (!file || partner.media_id) { partners.push(partner); continue; }
+    const raw = await readFile(new URL(`../database/seeds/assets/logos/${file}`, import.meta.url));
+    const trimmed = await sharp(raw).trim({ background: "#ffffff", threshold: 12 }).png().toBuffer();
+    const image = await processImage(trimmed, "logo");
+    const media = await client.query<{ id: string }>(
+      `INSERT INTO public.project_media (project_id, kind, width, height, bytes, thumb, original_name, caption, credit, uploaded_by)
+       VALUES ($1, 'logo', $2, $3, $4, $5, $6, $7, $7, 'seed') RETURNING id`,
+      [project.id, image.width, image.height, image.bytes, image.thumb, file, partner.name],
+    );
+    partners.push({ ...partner, media_id: media.rows[0].id });
+  }
+  await client.query("UPDATE public.projects SET partners = $2::jsonb WHERE id = $1", [project.id, JSON.stringify(partners)]);
 }
