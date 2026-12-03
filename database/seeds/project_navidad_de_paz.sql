@@ -31,7 +31,7 @@ BEGIN
 
   INSERT INTO public.project_groups (project_id, slug, name, description, sort_order) VALUES
     (p, 'big-band', 'Big Band', NULL, 1),
-    (p, 'trio-jazz-latin-jazz', 'Trío Jazz / Latin Jazz', NULL, 2),
+    (p, 'trio-jazz-latin-jazz', 'Trío Jazz', NULL, 2),
     (p, 'arpas-en-armonia', 'Arpas en Armonía', 'Ensamble de arpas.', 3),
     (p, 'grupo-de-rock', 'Grupo de Rock', NULL, 4);
   SELECT id INTO g_big FROM public.project_groups WHERE project_id = p AND slug = 'big-band';
