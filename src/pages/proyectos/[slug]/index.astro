@@ -127,31 +127,6 @@ const jsonLd = {
       </div>
     </section>
 
-    {groups.length > 0 && (
-      <section class="pj-section">
-        <div class="pj-wrap">
-          <p class="pj-eyebrow">Agrupaciones</p>
-          <h2 class="pj-h2">Quiénes hacen sonar la campaña</h2>
-          <div class="pj-groups">
-            {groups.map((group) => {
-              const photo = mediaUrl(group.photo_media_id, "thumb");
-              const total = groupActivities(group.id);
-              return (
-                <article class="pj-group">
-                  <div class="pj-group__media">
-                    {photo ? <img src={photo} alt={group.name} loading="lazy" decoding="async" /> : <span aria-hidden="true">♪</span>}
-                  </div>
-                  <h3>{group.name}</h3>
-                  {group.description && <p>{group.description}</p>}
-                  {total > 0 && <p class="pj-group__count">{total} {total === 1 ? "presentación en agenda" : "presentaciones en agenda"}</p>}
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-    )}
-
     <section class="pj-section pj-section--soft">
       <div class="pj-wrap">
         <div class="pj-head">
