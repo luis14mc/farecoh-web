@@ -1,0 +1,25 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import AdminPage from "@/components/admin/ui/AdminPage.astro";
+import { AdminPageHeader } from "@/components/admin/react/AdminPageHeader";
+import { formatSiteDate } from "@/lib/locale";
+import { listProjects } from "@/services/projects/repository";
+
+const projects = await listProjects({ includeDrafts: true });
+if (projects.length === 1) return Astro.redirect(`/admin/projects/${projects[0].id}`);
+---
+<AdminLayout title="Proyectos | FARECOH" description="Proyectos y campañas" active="projects">
+  <AdminPageHeader client:load title="Proyectos" section="Comunicación" description="Campañas con agenda, noticias y galería."
+    currentDate={formatSiteDate(new Date(), { dateStyle: "medium" })} staffProfile={Astro.locals.staffProfile} authConfigured={true} />
+  <AdminPage>
+    <div class="grid gap-3">
+      {projects.map((p) => (
+        <a href={`/admin/projects/${p.id}`} class="flex items-center justify-between rounded-lg border bg-card px-5 py-4 hover:border-foreground/20">
+          <span><strong class="block">{p.title}</strong><span class="text-xs text-muted-foreground">{p.status === "published" ? "Publicado" : "Borrador"}</span></span>
+          <span class="text-sm text-muted-foreground">Administrar →</span>
+        </a>
+      ))}
+      {!projects.length && <p class="text-sm text-muted-foreground">Aún no hay proyectos.</p>}
+    </div>
+  </AdminPage>
+</AdminLayout>

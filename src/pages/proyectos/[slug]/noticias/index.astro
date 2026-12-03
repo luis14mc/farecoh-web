@@ -1,0 +1,69 @@
+---
+import InstitutionalLayout from "@/layouts/InstitutionalLayout.astro";
+import ProjectShell from "@/components/projects/ProjectShell.astro";
+import PostCard from "@/components/projects/PostCard.astro";
+import { getProjectBySlug, listPosts } from "@/services/projects/repository";
+import { POST_CATEGORIES, POST_CATEGORY_LABELS, type PostCategory } from "@/services/projects/validation";
+import { canPreview, projectPath } from "@/services/projects/public";
+
+const preview = await canPreview(Astro);
+const project = await getProjectBySlug(Astro.params.slug ?? "", { includeDrafts: preview });
+if (!project) return Astro.rewrite("/404");
+
+const requested = Astro.url.searchParams.get("categoria");
+const category = POST_CATEGORIES.includes(requested as PostCategory) ? (requested as PostCategory) : null;
+const posts = await listPosts(project.id, { includeDrafts: preview, category });
+const base = projectPath(project.slug, "noticias");
+const qs = (cat: string | null) => {
+  const params = new URLSearchParams();
+  if (cat) params.set("categoria", cat);
+  if (preview) params.set("vista-previa", "1");
+  const s = params.toString();
+  return s ? `${base}?${s}` : base;
+};
+---
+
+<InstitutionalLayout
+  title={`${category ? POST_CATEGORY_LABELS[category] : "Noticias"} · ${project.title} | FARECOH`}
+  description={`Notas de prensa, cobertura de presentaciones y comunicados de ${project.title}, proyecto de FARECOH.`}
+  canonicalPath={category ? `${base}?categoria=${category}` : base}
+  noindex={project.status !== "published"}
+  breadcrumbs={[{ name: "Proyectos", path: "/proyectos" }, { name: project.title, path: projectPath(project.slug) }, { name: "Noticias", path: base }]}
+>
+  <ProjectShell slug={project.slug} title={project.title} active="news" preview={preview}>
+    <header class="pj-section pj-pagehead">
+      <div class="pj-wrap">
+        <p class="pj-eyebrow">Sala de prensa</p>
+        <h1 class="pj-h2 pj-pagehead__title">Noticias y actividades</h1>
+        <p class="pj-lead">Cobertura de cada presentación, comunicados y notas sobre el impacto cultural de {project.title}.</p>
+        <nav class="pj-filter" aria-label="Filtrar por categoría">
+          <a href={qs(null)} aria-current={!category ? "page" : undefined}>Todas</a>
+          {POST_CATEGORIES.map((cat) => <a href={qs(cat)} aria-current={category === cat ? "page" : undefined}>{POST_CATEGORY_LABELS[cat]}</a>)}
+        </nav>
+      </div>
+    </header>
+
+    <section class="pj-section pj-section--soft" style="padding-top:2.5rem">
+      <div class="pj-wrap">
+        {posts.length ? (
+          <div class="pj-news">{posts.map((post, index) => <PostCard post={post} projectSlug={project.slug} featured={index === 0 && !category} preview={preview} />)}</div>
+        ) : (
+          <div class="pj-empty">
+            <strong>{category ? "Aún no hay publicaciones en esta categoría." : "Pronto publicaremos las primeras notas."}</strong>
+            {category && <a class="pj-link" href={qs(null)}>Ver todas las noticias</a>}
+          </div>
+        )}
+      </div>
+    </section>
+  </ProjectShell>
+</InstitutionalLayout>
+
+<style>
+  .pj-pagehead { padding-bottom: 2rem; }
+  .pj-pagehead__title { font-size: clamp(2.4rem, 5vw, 3.6rem); }
+  .pj-filter { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 2rem; }
+  .pj-filter a { padding: 0.5rem 1rem; border-radius: 999px; border: 1px solid var(--pj-line); font-size: 0.85rem; font-weight: 600; color: var(--pj-gray); text-decoration: none; }
+  .pj-filter a:hover { border-color: var(--pj-navy); color: var(--pj-navy); }
+  .pj-filter a[aria-current="page"] { background: var(--pj-navy); border-color: var(--pj-navy); color: #fff; }
+  .pj-news { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+</style>

@@ -1,0 +1,40 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import AdminPage from "@/components/admin/ui/AdminPage.astro";
+import { AdminPageHeader } from "@/components/admin/react/AdminPageHeader";
+import { ProjectAdmin } from "@/components/admin/react/projects/ProjectAdmin";
+import { formatSiteDate } from "@/lib/locale";
+import { getProjectById, listActivities, listGroups, listMedia, listMunicipalities, listPosts } from "@/services/projects/repository";
+
+const project = await getProjectById(Astro.params.id ?? "");
+if (!project) return Astro.redirect("/admin/projects");
+const [posts, activities, groups, municipalities, media] = await Promise.all([
+  listPosts(project.id, { includeDrafts: true }),
+  listActivities(project.id, { includeUnpublished: true }),
+  listGroups(project.id),
+  listMunicipalities(project.id),
+  listMedia(project.id),
+]);
+---
+<AdminLayout title={`${project.title} | FARECOH`} description="Administración del proyecto" active="projects">
+  <AdminPageHeader client:load title={project.title} section="Proyectos" description={project.tagline ?? "Agenda, noticias y galería del proyecto."}
+    currentDate={formatSiteDate(new Date(), { dateStyle: "medium" })} staffProfile={Astro.locals.staffProfile} authConfigured={true} />
+  <AdminPage>
+    <ProjectAdmin client:load project={project} posts={posts} activities={activities} groups={groups}
+      municipalities={municipalities} media={media} initialTab={Astro.url.searchParams.get("tab") ?? undefined} />
+  </AdminPage>
+</AdminLayout>
+
+<style is:global>
+  /* Vista previa del editor con estilos editoriales del micrositio */
+  .pj-admin-preview { font-size: 0.95rem; line-height: 1.75; color: #3b3738; }
+  .pj-admin-preview > * + * { margin-top: 0.9rem; }
+  .pj-admin-preview h2 { font-family: "Playfair Display", Georgia, serif; font-size: 1.45rem; font-weight: 600; color: #082451; }
+  .pj-admin-preview h3 { font-size: 1.05rem; font-weight: 700; color: #082451; }
+  .pj-admin-preview a { color: #006298; text-decoration: underline; }
+  .pj-admin-preview ul { list-style: disc; padding-left: 1.25rem; }
+  .pj-admin-preview ol { list-style: decimal; padding-left: 1.25rem; }
+  .pj-admin-preview blockquote { border-left: 3px solid #c9ad60; padding-left: 1rem; font-style: italic; color: #082451; }
+  .pj-admin-preview img { border-radius: 8px; max-width: 100%; }
+  .pj-admin-preview figcaption { font-size: 0.8rem; color: #7b7678; }
+</style>

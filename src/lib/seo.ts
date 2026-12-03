@@ -40,6 +40,7 @@ export const SITEMAP_ENTRIES: SitemapEntry[] = [
   { path: "/sobre-nosotros", changefreq: "monthly", priority: "0.8" },
   { path: "/programas", changefreq: "monthly", priority: "0.8" },
   { path: "/eventos", changefreq: "weekly", priority: "0.9" },
+  { path: "/proyectos", changefreq: "weekly", priority: "0.8" },
   { path: "/junta-directiva", changefreq: "monthly", priority: "0.5" },
   { path: "/alianzas", changefreq: "monthly", priority: "0.5" },
 ];

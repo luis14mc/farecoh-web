@@ -1,0 +1,89 @@
+---
+import type { Activity } from "@/services/projects/repository";
+import { publicActivityState } from "@/services/projects/validation";
+import { dayOf, formatLongDate, mediaUrl, monthOf, projectPath } from "@/services/projects/public";
+
+interface Props {
+  readonly activity: Activity;
+  readonly today: string;
+  readonly projectSlug: string;
+  readonly compact?: boolean;
+}
+const { activity, today, compact = false } = Astro.props;
+const state = publicActivityState(activity.status, activity.activity_date, today);
+const invitation = mediaUrl(activity.invitation_media_id);
+const invitationThumb = mediaUrl(activity.invitation_media_id, "thumb");
+const heading = activity.title ?? activity.municipality_name;
+---
+
+<article class:list={["pj-act", { "pj-act--compact": compact, "pj-act--muted": state.key === "cancelled" }]}>
+  <div class="pj-act__date" aria-hidden="true">
+    <span>{dayOf(activity.activity_date)}</span>
+    <small>{monthOf(activity.activity_date)}</small>
+  </div>
+  <div class="pj-act__body">
+    <div class="pj-act__top">
+      <span class={`pj-badge pj-badge--${state.key}`}>{state.label}</span>
+      {activity.group_name && <span class="pj-act__group">{activity.group_name}</span>}
+    </div>
+    <h3 class="pj-act__title">
+      {heading}
+      {activity.title && <span class="pj-act__muni">{activity.municipality_name}</span>}
+    </h3>
+    <dl class="pj-act__meta">
+      <div><dt>Fecha</dt><dd>{formatLongDate(activity.activity_date)}</dd></div>
+      <div><dt>Hora</dt><dd>{activity.activity_time ?? "Por confirmar"}</dd></div>
+      <div><dt>Lugar</dt><dd>{activity.venue ?? "Por confirmar"}{activity.department ? `, ${activity.department}` : ""}</dd></div>
+    </dl>
+    {(activity.maps_url || invitation) && (
+      <div class="pj-act__actions">
+        {activity.maps_url && (
+          <a href={activity.maps_url} target="_blank" rel="noopener noreferrer" class="pj-link">
+            Ver en Google Maps
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+          </a>
+        )}
+      </div>
+    )}
+  </div>
+  {invitation && !compact && (
+    <a class="pj-act__invite" href={invitation} data-lightbox="agenda" data-caption={`Invitación oficial · ${activity.municipality_name}`}>
+      <img src={invitationThumb} alt={`Invitación oficial: ${heading}, ${formatLongDate(activity.activity_date)}`} loading="lazy" decoding="async" width="160" height="200" />
+      <span>Ver invitación</span>
+    </a>
+  )}
+</article>
+
+<style>
+  .pj-act {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.25rem;
+    padding: 1.5rem; border: 1px solid var(--pj-line); border-radius: 16px; background: #fff;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+  .pj-act:hover { border-color: #d2d6dc; box-shadow: 0 18px 36px -28px rgba(8, 36, 81, 0.4); }
+  @media (min-width: 760px) { .pj-act:not(.pj-act--compact) { grid-template-columns: auto minmax(0, 1fr) 9rem; } }
+  .pj-act--muted { opacity: 0.72; }
+  .pj-act--muted .pj-act__title { text-decoration: line-through; text-decoration-color: rgba(155, 44, 55, 0.5); }
+  .pj-act__date {
+    display: grid; justify-items: center; align-content: center; width: 4.25rem; height: 4.75rem; border-radius: 12px;
+    background: var(--pj-navy); color: #fff; line-height: 1;
+  }
+  .pj-act__date span { font-family: var(--pj-serif); font-size: 1.75rem; font-weight: 600; }
+  .pj-act__date small { margin-top: 0.35rem; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.14em; color: var(--pj-gold); }
+  .pj-act__top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+  .pj-act__group { font-size: 0.8rem; font-weight: 600; color: var(--pj-blue-mid); }
+  .pj-act__title { margin: 0.55rem 0 0.75rem; font-family: var(--pj-serif); font-weight: 600; font-size: 1.45rem; line-height: 1.2; }
+  .pj-act__muni { display: block; margin-top: 0.2rem; font-family: var(--pj-sans); font-size: 0.85rem; font-weight: 600; color: var(--pj-blue-mid); }
+  .pj-act__meta { display: grid; gap: 0.35rem; margin: 0; font-size: 0.9rem; }
+  .pj-act__meta div { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: 0.5rem; }
+  .pj-act__meta dt { color: #8a8587; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; padding-top: 0.15rem; }
+  .pj-act__meta dd { margin: 0; color: var(--pj-gray); }
+  .pj-act__actions { margin-top: 1rem; }
+  .pj-act__invite { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: var(--pj-blue); font-size: 0.8rem; font-weight: 600; }
+  .pj-act__invite img { width: 4rem; height: 5rem; object-fit: cover; border-radius: 8px; border: 1px solid var(--pj-line); }
+  @media (min-width: 760px) {
+    .pj-act__invite { grid-column: auto; flex-direction: column; align-items: stretch; text-align: center; }
+    .pj-act__invite img { width: 100%; height: auto; aspect-ratio: 4 / 5; }
+  }
+  .pj-act__invite:hover img { border-color: var(--pj-gold); }
+</style>

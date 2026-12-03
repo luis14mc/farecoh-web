@@ -14,12 +14,8 @@ export interface UserProfile {
   created_at: string;
 }
 
-export const ROLE_LABELS: Record<StaffRole, string> = {
-  super_admin: "Super administrador",
-  event_manager: "Gestor de eventos",
-  seller: "Vendedor",
-  checkin_operator: "Operador de acceso",
-};
+import { ROLE_LABELS } from "./roles.ts";
+export { ROLE_LABELS };
 
 export const STAFF_ROLE_LABELS = ROLE_LABELS;
 

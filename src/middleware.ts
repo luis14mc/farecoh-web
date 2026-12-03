@@ -7,7 +7,9 @@ const PUBLIC_ADMIN_PATHS = new Set(["/admin/login", "/admin/no-autorizado", "/ad
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
 
-  const apiEvents = /^\/api\/admin\/events(?:\/|$)/.test(pathname);
+  const apiMatch = pathname.match(/^\/api\/admin\/(events|projects)(?:\/|$)/);
+  const apiEvents = Boolean(apiMatch);
+  const apiPermissionPath = apiMatch ? `/admin/${apiMatch[1]}` : pathname;
   if (!apiEvents && !pathname.startsWith("/admin")) return next();
 
   if (!isAuthConfigured()) {
@@ -20,7 +22,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   if (PUBLIC_ADMIN_PATHS.has(pathname)) return next();
 
-  const access = await requireAdminAccess(context, apiEvents ? "/admin/events" : pathname).catch(() => ({
+  const access = await requireAdminAccess(context, apiPermissionPath).catch(() => ({
     ok: false as const,
     profile: null,
     reason: "unauthenticated" as const,
