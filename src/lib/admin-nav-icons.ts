@@ -7,6 +7,7 @@ import {
   LogOut,
   Menu,
   Music2,
+  Newspaper,
   Package,
   Printer,
   ScanLine,
@@ -21,6 +22,7 @@ import type { AdminNavKey } from "@/lib/admin-nav";
 export const ADMIN_NAV_ICONS: Record<AdminNavKey, LucideIcon> = {
   dashboard: LayoutDashboard,
   events: CalendarDays,
+  projects: Newspaper,
   users: Shield,
   sales: CreditCard,
   reservations: Bookmark,

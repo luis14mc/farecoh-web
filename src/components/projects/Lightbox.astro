@@ -1,0 +1,76 @@
+---
+/** Visor a pantalla completa para enlaces con data-lightbox="grupo". Teclado: ← → Esc. */
+---
+
+<dialog class="pj-lightbox" aria-label="Visor de fotografías">
+  <figure>
+    <img alt="" />
+    <figcaption></figcaption>
+  </figure>
+  <button type="button" class="pj-lightbox__close" aria-label="Cerrar">×</button>
+  <button type="button" class="pj-lightbox__nav pj-lightbox__prev" aria-label="Foto anterior">‹</button>
+  <button type="button" class="pj-lightbox__nav pj-lightbox__next" aria-label="Foto siguiente">›</button>
+  <span class="pj-lightbox__count" aria-live="polite"></span>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>(".pj-lightbox");
+  if (dialog) {
+    const img = dialog.querySelector("img")!;
+    const caption = dialog.querySelector("figcaption")!;
+    const count = dialog.querySelector<HTMLElement>(".pj-lightbox__count")!;
+    let items: HTMLAnchorElement[] = [];
+    let index = 0;
+
+    const show = (next: number) => {
+      index = (next + items.length) % items.length;
+      const link = items[index];
+      img.src = link.href;
+      img.alt = link.querySelector("img")?.alt ?? "";
+      caption.textContent = link.dataset.caption ?? "";
+      count.textContent = items.length > 1 ? `${index + 1} / ${items.length}` : "";
+      dialog.classList.toggle("is-single", items.length < 2);
+    };
+
+    document.addEventListener("click", (event) => {
+      const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("a[data-lightbox]");
+      if (!link || event.metaKey || event.ctrlKey) return;
+      event.preventDefault();
+      items = [...document.querySelectorAll<HTMLAnchorElement>(`a[data-lightbox="${link.dataset.lightbox}"]`)];
+      show(items.indexOf(link));
+      dialog.showModal();
+    });
+    dialog.querySelector(".pj-lightbox__close")!.addEventListener("click", () => dialog.close());
+    dialog.querySelector(".pj-lightbox__prev")!.addEventListener("click", () => show(index - 1));
+    dialog.querySelector(".pj-lightbox__next")!.addEventListener("click", () => show(index + 1));
+    dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft") show(index - 1);
+      if (event.key === "ArrowRight") show(index + 1);
+    });
+    let startX = 0;
+    dialog.addEventListener("touchstart", (event) => { startX = event.touches[0].clientX; }, { passive: true });
+    dialog.addEventListener("touchend", (event) => {
+      const dx = event.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1));
+    });
+    dialog.addEventListener("close", () => { img.removeAttribute("src"); });
+  }
+</script>
+
+<style>
+  .pj-lightbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(6, 14, 30, 0.94); color: #fff; }
+  .pj-lightbox::backdrop { background: rgba(6, 14, 30, 0.6); }
+  .pj-lightbox figure { display: grid; place-items: center; height: 100%; margin: 0; padding: 4rem 4.5rem 5rem; }
+  .pj-lightbox img { max-width: 100%; max-height: calc(100dvh - 9rem); object-fit: contain; border-radius: 4px; }
+  .pj-lightbox figcaption { position: absolute; left: 0; right: 0; bottom: 1.5rem; padding-inline: 5rem; text-align: center; font-size: 0.9rem; color: rgba(255,255,255,0.85); }
+  .pj-lightbox button { position: absolute; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255,255,255,0.1); color: #fff; cursor: pointer; font-size: 2rem; line-height: 1; }
+  .pj-lightbox button:hover { background: rgba(255,255,255,0.22); }
+  .pj-lightbox__close { top: 1rem; right: 1rem; width: 2.75rem; height: 2.75rem; }
+  .pj-lightbox__nav { top: 50%; width: 3rem; height: 3rem; transform: translateY(-50%); }
+  .pj-lightbox__prev { left: 1rem; }
+  .pj-lightbox__next { right: 1rem; }
+  .pj-lightbox.is-single .pj-lightbox__nav { display: none; }
+  .pj-lightbox__count { position: absolute; top: 1.4rem; left: 1.5rem; font-size: 0.85rem; color: rgba(255,255,255,0.7); }
+  @media (max-width: 640px) { .pj-lightbox figure { padding: 3.5rem 0.75rem 4.5rem; } .pj-lightbox__nav { display: none; } }
+</style>

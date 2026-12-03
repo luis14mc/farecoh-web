@@ -1,0 +1,185 @@
+---
+import InstitutionalLayout from "@/layouts/InstitutionalLayout.astro";
+import ProjectShell from "@/components/projects/ProjectShell.astro";
+import ShareButtons from "@/components/projects/ShareButtons.astro";
+import Lightbox from "@/components/projects/Lightbox.astro";
+import PostCard from "@/components/projects/PostCard.astro";
+import { getPostBySlug, getProjectBySlug, listActivities, listMedia, listPosts } from "@/services/projects/repository";
+import { renderMarkdown, markdownToText } from "@/services/projects/markdown";
+import { POST_CATEGORY_LABELS } from "@/services/projects/validation";
+import { canPreview, formatLongDate, mediaUrl, projectPath, publishedDate } from "@/services/projects/public";
+import { absoluteUrl } from "@/lib/seo";
+
+const preview = await canPreview(Astro);
+const project = await getProjectBySlug(Astro.params.slug ?? "", { includeDrafts: preview });
+if (!project) return Astro.rewrite("/404");
+const post = await getPostBySlug(project.id, Astro.params.post ?? "", { includeDrafts: preview });
+if (!post) return Astro.rewrite("/404");
+
+const [gallery, activities, others] = await Promise.all([
+  listMedia(project.id, { postId: post.id, kind: "photo", publishedOnly: true }),
+  post.activity_id ? listActivities(project.id) : Promise.resolve([]),
+  listPosts(project.id, { limit: 4 }),
+]);
+const activity = activities.find((a) => a.id === post.activity_id) ?? null;
+const related = others.filter((p) => p.id !== post.id).slice(0, 3);
+const photos = gallery.filter((m) => m.id !== post.cover_media_id);
+const url = absoluteUrl(projectPath(project.slug, "noticias", post.slug));
+const description = post.summary ?? markdownToText(post.body_md, 158);
+const cover = mediaUrl(post.cover_media_id);
+const date = publishedDate(post.published_at);
+const NETWORK_LABELS: Record<string, string> = { facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", x: "X", otro: "Publicación" };
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "NewsArticle",
+  headline: post.title.slice(0, 110),
+  description,
+  image: cover ? [absoluteUrl(mediaUrl(post.cover_media_id, "og")!)] : undefined,
+  datePublished: post.published_at ?? undefined,
+  dateModified: post.updated_at,
+  author: { "@type": "Organization", name: post.author },
+  publisher: { "@id": absoluteUrl("/#organizacion") },
+  mainEntityOfPage: url,
+  articleSection: POST_CATEGORY_LABELS[post.category],
+  contentLocation: post.municipality_name ? { "@type": "Place", name: `${post.municipality_name}, Honduras` } : undefined,
+  isPartOf: { "@type": "Project", name: project.title, url: absoluteUrl(projectPath(project.slug)) },
+};
+---
+
+<InstitutionalLayout
+  title={`${post.title} | FARECOH`}
+  description={description}
+  canonicalPath={projectPath(project.slug, "noticias", post.slug)}
+  image={cover ? mediaUrl(post.cover_media_id, "og")! : undefined}
+  imageAlt={post.title}
+  ogType="article"
+  noindex={post.status !== "published" || project.status !== "published"}
+  breadcrumbs={[
+    { name: "Proyectos", path: "/proyectos" },
+    { name: project.title, path: projectPath(project.slug) },
+    { name: "Noticias", path: projectPath(project.slug, "noticias") },
+    { name: post.title, path: projectPath(project.slug, "noticias", post.slug) },
+  ]}
+  jsonLd={jsonLd}
+>
+  <ProjectShell slug={project.slug} title={project.title} active="news" preview={preview}>
+    <article class="pj-article">
+      <header class="pj-wrap pj-article__head">
+        <p class="pj-article__meta">
+          <a href={`${projectPath(project.slug, "noticias")}?categoria=${post.category}`}>{POST_CATEGORY_LABELS[post.category]}</a>
+          {post.municipality_name && <span>{post.municipality_name}</span>}
+          {post.status === "draft" && <span class="pj-article__draft">Borrador</span>}
+        </p>
+        <h1 class="pj-article__title">{post.title}</h1>
+        {post.summary && <p class="pj-article__summary">{post.summary}</p>}
+        <div class="pj-article__byline">
+          <span>{post.author}</span>
+          {date && <time datetime={post.published_at!}>{date}</time>}
+        </div>
+      </header>
+
+      {cover && (
+        <figure class="pj-article__cover">
+          <a href={cover} data-lightbox="nota" data-caption={post.title}>
+            <img src={cover} alt={post.title} decoding="async" fetchpriority="high" />
+          </a>
+        </figure>
+      )}
+
+      <div class="pj-wrap pj-article__grid">
+        <div class="pj-prose" set:html={renderMarkdown(post.body_md)} />
+
+        <aside class="pj-article__aside">
+          {(activity || post.activity_date) && (
+            <div class="pj-article__card">
+              <p class="pj-article__card-label">Actividad</p>
+              {activity ? (
+                <>
+                  <p class="pj-article__card-title">{activity.title ?? activity.municipality_name}</p>
+                  <p>{formatLongDate(activity.activity_date)}{activity.activity_time ? ` · ${activity.activity_time}` : ""}</p>
+                  {activity.venue && <p>{activity.venue}, {activity.municipality_name}</p>}
+                  {activity.group_name && <p>{activity.group_name}</p>}
+                </>
+              ) : (
+                <p>{formatLongDate(post.activity_date!)}</p>
+              )}
+              <a class="pj-link" href={projectPath(project.slug, "agenda")}>Ver agenda</a>
+            </div>
+          )}
+          {post.social_links.length > 0 && (
+            <div class="pj-article__card">
+              <p class="pj-article__card-label">En redes sociales</p>
+              <ul class="pj-article__social">
+                {post.social_links.map((link) => (
+                  <li><a href={link.url} target="_blank" rel="noopener noreferrer">{NETWORK_LABELS[link.network] ?? "Publicación"} ↗</a></li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <ShareButtons url={url} title={post.title} />
+        </aside>
+      </div>
+
+      {photos.length > 0 && (
+        <section class="pj-wrap pj-gallery" aria-labelledby="galeria">
+          <h2 id="galeria" class="pj-gallery__title">Galería <span>{photos.length} {photos.length === 1 ? "fotografía" : "fotografías"}</span></h2>
+          <div class="pj-gallery__grid">
+            {photos.map((photo) => (
+              <a href={mediaUrl(photo.id)} data-lightbox="nota" data-caption={[photo.caption, photo.credit ? `Foto: ${photo.credit}` : null].filter(Boolean).join(" · ")}>
+                <img src={mediaUrl(photo.id, "thumb")} alt={photo.caption ?? `Fotografía de ${post.title}`} loading="lazy" decoding="async" width={photo.width} height={photo.height} />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+    </article>
+
+    {related.length > 0 && (
+      <section class="pj-section pj-section--soft">
+        <div class="pj-wrap">
+          <div class="pj-head">
+            <h2 class="pj-h2" style="margin:0">Más noticias</h2>
+            <a class="pj-link" href={projectPath(project.slug, "noticias")}>Todas las noticias</a>
+          </div>
+          <div class="pj-related">{related.map((p) => <PostCard post={p} projectSlug={project.slug} />)}</div>
+        </div>
+      </section>
+    )}
+  </ProjectShell>
+  <Lightbox />
+</InstitutionalLayout>
+
+<style>
+  .pj-article { padding-bottom: clamp(3rem, 6vw, 5rem); }
+  .pj-article__head { max-width: 860px; padding-block: clamp(3rem, 6vw, 4.5rem) 2rem; text-align: center; }
+  .pj-article__meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1rem; margin: 0 0 1.25rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--pj-blue-mid); }
+  .pj-article__meta a { color: inherit; text-decoration: none; border-bottom: 1.5px solid var(--pj-gold); }
+  .pj-article__draft { padding: 0.1rem 0.5rem; border-radius: 4px; background: var(--pj-gold-soft); color: #7a6224; }
+  .pj-article__title { margin: 0; font-family: var(--pj-serif); font-weight: 600; font-size: clamp(2.1rem, 4.8vw, 3.4rem); line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; }
+  .pj-article__summary { margin: 1.25rem auto 0; max-width: 60ch; font-size: 1.15rem; line-height: 1.65; color: #5d595a; }
+  .pj-article__byline { display: flex; justify-content: center; gap: 1rem; margin-top: 1.5rem; font-size: 0.85rem; color: #8a8587; }
+  .pj-article__byline span { font-weight: 600; color: var(--pj-navy); }
+  .pj-article__cover { width: min(100% - 2.5rem, 1180px); margin: 0 auto 3rem; }
+  .pj-article__cover img { width: 100%; max-height: 72vh; object-fit: cover; border-radius: 16px; }
+  .pj-article__grid { display: grid; gap: 2.5rem; }
+  .pj-article__grid .pj-prose { max-width: 68ch; }
+  @media (min-width: 960px) { .pj-article__grid { grid-template-columns: minmax(0, 1fr) 18rem; gap: 4rem; } }
+  .pj-article__aside { display: grid; align-content: start; gap: 1.25rem; }
+  @media (min-width: 960px) { .pj-article__aside { position: sticky; top: 7rem; } }
+  .pj-article__card { padding: 1.25rem; border: 1px solid var(--pj-line); border-radius: 14px; font-size: 0.9rem; }
+  .pj-article__card p { margin: 0 0 0.35rem; }
+  .pj-article__card-label { font-size: 0.7rem !important; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #8a8587; }
+  .pj-article__card-title { font-family: var(--pj-serif); font-size: 1.15rem; font-weight: 600; color: var(--pj-navy); }
+  .pj-article__card .pj-link { margin-top: 0.5rem; }
+  .pj-article__social { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
+  .pj-article__social a { color: var(--pj-blue); font-weight: 600; text-decoration: none; }
+  .pj-gallery { margin-top: 3.5rem; }
+  .pj-gallery__title { display: flex; align-items: baseline; gap: 0.75rem; margin: 0 0 1.25rem; font-family: var(--pj-serif); font-size: 1.6rem; font-weight: 600; }
+  .pj-gallery__title span { font-family: var(--pj-sans); font-size: 0.85rem; font-weight: 500; color: #8a8587; }
+  .pj-gallery__grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+  .pj-gallery__grid a { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px; background: var(--pj-bg-soft); }
+  .pj-gallery__grid img { width: 100%; height: 100%; object-fit: cover; transition: transform 400ms ease; }
+  .pj-gallery__grid a:hover img { transform: scale(1.04); }
+  .pj-related { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+</style>

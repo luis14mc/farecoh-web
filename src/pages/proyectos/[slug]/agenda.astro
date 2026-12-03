@@ -1,0 +1,87 @@
+---
+import InstitutionalLayout from "@/layouts/InstitutionalLayout.astro";
+import ProjectShell from "@/components/projects/ProjectShell.astro";
+import ActivityCard from "@/components/projects/ActivityCard.astro";
+import Lightbox from "@/components/projects/Lightbox.astro";
+import { getProjectBySlug, listActivities } from "@/services/projects/repository";
+import { canPreview, formatPeriod, projectPath, todayIso } from "@/services/projects/public";
+import { absoluteUrl } from "@/lib/seo";
+import { eventStartIso } from "@/data/seo";
+
+const preview = await canPreview(Astro);
+const project = await getProjectBySlug(Astro.params.slug ?? "", { includeDrafts: preview });
+if (!project) return Astro.rewrite("/404");
+
+const today = todayIso();
+const activities = await listActivities(project.id);
+// Próximas primero (cronológico); luego el historial (más reciente primero).
+const upcoming = activities.filter((a) => a.activity_date >= today);
+const history = activities.filter((a) => a.activity_date < today).reverse();
+const period = formatPeriod(project.period_start, project.period_end);
+
+const jsonLd = upcoming.filter((a) => a.status !== "cancelled").map((a) => ({
+  "@context": "https://schema.org",
+  "@type": "MusicEvent",
+  name: `${project.title}: ${a.title ?? a.municipality_name}`,
+  startDate: a.activity_time ? eventStartIso(a.activity_date, a.activity_time) : a.activity_date,
+  eventStatus: a.status === "rescheduled" ? "https://schema.org/EventRescheduled" : "https://schema.org/EventScheduled",
+  eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+  isAccessibleForFree: true,
+  location: {
+    "@type": "Place",
+    name: a.venue ?? a.municipality_name,
+    address: { "@type": "PostalAddress", addressLocality: a.municipality_name, addressRegion: a.department, addressCountry: "HN" },
+  },
+  performer: a.group_name ? { "@type": "MusicGroup", name: a.group_name } : undefined,
+  organizer: { "@id": absoluteUrl("/#organizacion") },
+  url: absoluteUrl(projectPath(project.slug, "agenda")),
+}));
+---
+
+<InstitutionalLayout
+  title={`Agenda · ${project.title} | FARECOH`}
+  description={`Fechas, horarios y lugares de las presentaciones de ${project.title}${project.region ? ` en ${project.region}` : ""}. Consulta las próximas y el historial.`}
+  canonicalPath={projectPath(project.slug, "agenda")}
+  noindex={project.status !== "published"}
+  breadcrumbs={[{ name: "Proyectos", path: "/proyectos" }, { name: project.title, path: projectPath(project.slug) }, { name: "Agenda", path: projectPath(project.slug, "agenda") }]}
+  jsonLd={jsonLd.length ? jsonLd : undefined}
+>
+  <ProjectShell slug={project.slug} title={project.title} active="agenda" preview={preview}>
+    <header class="pj-section pj-pagehead">
+      <div class="pj-wrap">
+        <p class="pj-eyebrow">Agenda</p>
+        <h1 class="pj-h2 pj-pagehead__title">Presentaciones</h1>
+        <p class="pj-lead">{period ? `${period}. ` : ""}Las fechas y lugares se actualizan conforme cada municipio los confirma.</p>
+      </div>
+    </header>
+
+    <section class="pj-section pj-section--soft" aria-labelledby="proximas">
+      <div class="pj-wrap">
+        <h2 id="proximas" class="pj-agenda__h">Próximas <span>{upcoming.length}</span></h2>
+        {upcoming.length ? (
+          <div class="pj-agenda__list">{upcoming.map((a) => <ActivityCard activity={a} today={today} projectSlug={project.slug} />)}</div>
+        ) : (
+          <div class="pj-empty"><strong>No hay presentaciones próximas publicadas.</strong>Revisa el historial o vuelve pronto.</div>
+        )}
+      </div>
+    </section>
+
+    {history.length > 0 && (
+      <section class="pj-section" aria-labelledby="historial">
+        <div class="pj-wrap">
+          <h2 id="historial" class="pj-agenda__h">Historial <span>{history.length}</span></h2>
+          <div class="pj-agenda__list">{history.map((a) => <ActivityCard activity={a} today={today} projectSlug={project.slug} />)}</div>
+        </div>
+      </section>
+    )}
+  </ProjectShell>
+  <Lightbox />
+</InstitutionalLayout>
+
+<style>
+  .pj-pagehead { padding-bottom: clamp(2rem, 4vw, 3rem); }
+  .pj-pagehead__title { font-size: clamp(2.4rem, 5vw, 3.6rem); }
+  .pj-agenda__h { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1.5rem; font-size: 1.1rem; font-weight: 700; letter-spacing: 0.02em; }
+  .pj-agenda__h span { display: grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding-inline: 0.4rem; border-radius: 999px; background: var(--pj-navy); color: #fff; font-size: 0.8rem; }
+  .pj-agenda__list { display: grid; gap: 1rem; }
+</style>

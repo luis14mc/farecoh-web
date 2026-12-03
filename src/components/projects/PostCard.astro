@@ -1,0 +1,58 @@
+---
+import type { Post } from "@/services/projects/repository";
+import { POST_CATEGORY_LABELS } from "@/services/projects/validation";
+import { markdownToText } from "@/services/projects/markdown";
+import { mediaUrl, projectPath, publishedDate } from "@/services/projects/public";
+
+interface Props {
+  readonly post: Post;
+  readonly projectSlug: string;
+  readonly featured?: boolean;
+  readonly preview?: boolean;
+}
+const { post, projectSlug, featured = false, preview = false } = Astro.props;
+const href = projectPath(projectSlug, "noticias", post.slug) + (preview ? "?vista-previa=1" : "");
+const cover = mediaUrl(post.cover_media_id, featured ? "full" : "thumb");
+const excerpt = post.summary ?? markdownToText(post.body_md, 170);
+const date = publishedDate(post.published_at);
+---
+
+<article class:list={["pj-post", { "pj-post--featured": featured }]}>
+  <a href={href} class="pj-post__media" tabindex="-1" aria-hidden="true">
+    {cover ? <img src={cover} alt="" loading="lazy" decoding="async" /> : <span class="pj-post__placeholder" />}
+  </a>
+  <div class="pj-post__body">
+    <p class="pj-post__meta">
+      <span>{POST_CATEGORY_LABELS[post.category]}</span>
+      {post.municipality_name && <span>· {post.municipality_name}</span>}
+      {post.status === "draft" && <span class="pj-post__draft">Borrador</span>}
+    </p>
+    <h3 class="pj-post__title"><a href={href}>{post.title}</a></h3>
+    {excerpt && <p class="pj-post__excerpt">{excerpt}</p>}
+    {date && <time class="pj-post__date" datetime={post.published_at!}>{date}</time>}
+  </div>
+</article>
+
+<style>
+  .pj-post { display: flex; flex-direction: column; background: #fff; border-radius: 16px; overflow: hidden; border: 1px solid var(--pj-line); transition: box-shadow 200ms ease, transform 200ms ease; }
+  .pj-post:hover { box-shadow: 0 22px 44px -30px rgba(8, 36, 81, 0.45); transform: translateY(-2px); }
+  .pj-post__media { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--pj-bg-soft); }
+  .pj-post__media img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .pj-post:hover .pj-post__media img { transform: scale(1.03); }
+  .pj-post__placeholder { display: block; width: 100%; height: 100%; background: linear-gradient(135deg, var(--pj-navy), var(--pj-blue)); }
+  .pj-post__body { display: flex; flex: 1; flex-direction: column; gap: 0.6rem; padding: 1.35rem 1.4rem 1.5rem; }
+  .pj-post__meta { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pj-blue-mid); }
+  .pj-post__draft { margin-left: auto; padding: 0.1rem 0.5rem; border-radius: 4px; background: var(--pj-gold-soft); color: #7a6224; }
+  .pj-post__title { margin: 0; font-family: var(--pj-serif); font-weight: 600; font-size: 1.3rem; line-height: 1.25; }
+  .pj-post__title a { color: var(--pj-navy); text-decoration: none; }
+  .pj-post__title a:hover { color: var(--pj-blue); }
+  .pj-post__excerpt { margin: 0; font-size: 0.925rem; line-height: 1.6; color: #5d595a; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .pj-post__date { margin-top: auto; padding-top: 0.5rem; font-size: 0.8rem; color: #8a8587; }
+  @media (min-width: 900px) {
+    .pj-post--featured { display: grid; grid-template-columns: 1.35fr 1fr; grid-column: 1 / -1; }
+    .pj-post--featured .pj-post__media { aspect-ratio: auto; min-height: 22rem; }
+    .pj-post--featured .pj-post__body { justify-content: center; padding: 2.5rem; }
+    .pj-post--featured .pj-post__title { font-size: 2rem; }
+    .pj-post--featured .pj-post__excerpt { font-size: 1rem; -webkit-line-clamp: 4; }
+  }
+</style>

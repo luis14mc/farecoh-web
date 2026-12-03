@@ -1,0 +1,231 @@
+---
+import InstitutionalLayout from "@/layouts/InstitutionalLayout.astro";
+import ProjectShell from "@/components/projects/ProjectShell.astro";
+import ActivityCard from "@/components/projects/ActivityCard.astro";
+import PostCard from "@/components/projects/PostCard.astro";
+import Lightbox from "@/components/projects/Lightbox.astro";
+import {
+  getProjectBySlug,
+  getProjectStats,
+  listActivities,
+  listGroups,
+  listMunicipalities,
+  listPosts,
+} from "@/services/projects/repository";
+import { renderMarkdown } from "@/services/projects/markdown";
+import { canPreview, formatPeriod, mediaUrl, projectPath, todayIso } from "@/services/projects/public";
+import { absoluteUrl } from "@/lib/seo";
+
+const preview = await canPreview(Astro);
+const project = await getProjectBySlug(Astro.params.slug ?? "", { includeDrafts: preview });
+if (!project) return Astro.rewrite("/404");
+
+const today = todayIso();
+const [activities, groups, municipalities, posts, stats] = await Promise.all([
+  listActivities(project.id),
+  listGroups(project.id),
+  listMunicipalities(project.id),
+  listPosts(project.id, { includeDrafts: preview, limit: 3 }),
+  getProjectStats(project.id),
+]);
+const upcoming = activities.filter((a) => a.activity_date >= today && a.status !== "cancelled").slice(0, 3);
+const period = formatPeriod(project.period_start, project.period_end);
+const cover = mediaUrl(project.cover_media_id);
+const confirmedMunicipalities = municipalities.filter((m) => m.confirmed).length;
+const indicators = [
+  { value: stats.municipalities_visited, label: "Municipios visitados" },
+  { value: stats.activities_done, label: "Presentaciones realizadas" },
+  { value: stats.artists, label: "Artistas participantes" },
+  { value: stats.attendees, label: "Personas beneficiadas" },
+  { value: stats.photos, label: "Fotografías publicadas" },
+].filter((item) => item.value);
+const groupActivities = (groupId: string) => activities.filter((a) => a.group_id === groupId && a.status !== "cancelled").length;
+const description = project.summary ?? project.tagline ?? project.title;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Project",
+  name: project.title,
+  slogan: project.tagline ?? undefined,
+  description,
+  url: absoluteUrl(projectPath(project.slug)),
+  areaServed: project.region ?? undefined,
+  startDate: project.period_start ?? undefined,
+  endDate: project.period_end ?? undefined,
+  funder: project.partners.filter((p) => p.name !== "FARECOH").map((p) => ({ "@type": "Organization", name: p.name })),
+  parentOrganization: { "@id": absoluteUrl("/#organizacion") },
+};
+---
+
+<InstitutionalLayout
+  title={`${project.title} | FARECOH`}
+  description={description.length > 160 ? `${description.slice(0, 157)}…` : description}
+  canonicalPath={projectPath(project.slug)}
+  image={cover ? mediaUrl(project.cover_media_id, "og")! : undefined}
+  imageAlt={project.title}
+  noindex={project.status !== "published"}
+  breadcrumbs={[{ name: "Proyectos", path: "/proyectos" }, { name: project.title, path: projectPath(project.slug) }]}
+  jsonLd={jsonLd}
+>
+  <ProjectShell slug={project.slug} title={project.title} active="home" preview={preview}>
+    <section class:list={["pjh", { "pjh--cover": cover }]}>
+      {cover && <img class="pjh__bg" src={cover} alt="" decoding="async" fetchpriority="high" />}
+      <div class="pj-wrap pjh__inner">
+        {period && <p class="pjh__period">{period}{project.region ? ` · ${project.region}` : ""}</p>}
+        <h1 class="pjh__title">{project.title}</h1>
+        {project.tagline && <p class="pjh__tagline">{project.tagline}</p>}
+        {project.summary && <p class="pjh__summary">{project.summary}</p>}
+        <div class="pjh__actions">
+          <a class="pj-btn pj-btn--light" href={projectPath(project.slug, "agenda")}>Próximas presentaciones</a>
+          <a class="pj-btn pj-btn--outline-light" href={projectPath(project.slug, "noticias")}>Noticias y actividades</a>
+        </div>
+      </div>
+    </section>
+
+    {project.partners.length > 0 && (
+      <section class="pj-partners" aria-label="Instituciones">
+        <div class="pj-wrap pj-partners__row">
+          {project.partners.map((partner) => {
+            const logo = mediaUrl(partner.media_id, "thumb");
+            const content = logo ? <img src={logo} alt={partner.name} loading="lazy" decoding="async" /> : <span>{partner.name}</span>;
+            return partner.url ? <a href={partner.url} class="pj-partners__item">{content}</a> : <div class="pj-partners__item">{content}</div>;
+          })}
+        </div>
+      </section>
+    )}
+
+    <section class="pj-section">
+      <div class="pj-wrap pj-about">
+        <div>
+          <p class="pj-eyebrow">Sobre el proyecto</p>
+          <h2 class="pj-h2">{project.tagline ?? project.title}</h2>
+          {project.planned_scope && (
+            <dl class="pj-scope">
+              <div><dt>Alcance previsto</dt><dd>{project.planned_scope}</dd></div>
+              {confirmedMunicipalities > 0 && <div><dt>Municipios confirmados</dt><dd>{confirmedMunicipalities}</dd></div>}
+              {period && <div><dt>Periodo</dt><dd>{period}</dd></div>}
+            </dl>
+          )}
+        </div>
+        {project.body_md && <div class="pj-prose" set:html={renderMarkdown(project.body_md)} />}
+      </div>
+    </section>
+
+    <section class="pj-section pj-section--soft">
+      <div class="pj-wrap">
+        <div class="pj-head">
+          <div>
+            <p class="pj-eyebrow">Agenda</p>
+            <h2 class="pj-h2" style="margin:0">Próximas presentaciones</h2>
+          </div>
+          <a class="pj-link" href={projectPath(project.slug, "agenda")}>Ver agenda completa</a>
+        </div>
+        {upcoming.length ? (
+          <div class="pj-stack">{upcoming.map((activity) => <ActivityCard activity={activity} today={today} projectSlug={project.slug} />)}</div>
+        ) : (
+          <div class="pj-empty"><strong>No hay presentaciones próximas publicadas.</strong>Consulta la agenda completa para ver el historial.</div>
+        )}
+      </div>
+    </section>
+
+    {groups.length > 0 && (
+      <section class="pj-section">
+        <div class="pj-wrap">
+          <p class="pj-eyebrow">Agrupaciones</p>
+          <h2 class="pj-h2">Quiénes hacen sonar la campaña</h2>
+          <div class="pj-groups">
+            {groups.map((group) => {
+              const photo = mediaUrl(group.photo_media_id, "thumb");
+              const total = groupActivities(group.id);
+              return (
+                <article class="pj-group">
+                  <div class="pj-group__media">
+                    {photo ? <img src={photo} alt={group.name} loading="lazy" decoding="async" /> : <span aria-hidden="true">♪</span>}
+                  </div>
+                  <h3>{group.name}</h3>
+                  {group.description && <p>{group.description}</p>}
+                  {total > 0 && <p class="pj-group__count">{total} {total === 1 ? "presentación en agenda" : "presentaciones en agenda"}</p>}
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    )}
+
+    <section class="pj-section pj-section--soft">
+      <div class="pj-wrap">
+        <div class="pj-head">
+          <div>
+            <p class="pj-eyebrow">Noticias</p>
+            <h2 class="pj-h2" style="margin:0">Notas de prensa y actividades</h2>
+          </div>
+          <a class="pj-link" href={projectPath(project.slug, "noticias") + (preview ? "?vista-previa=1" : "")}>Todas las noticias</a>
+        </div>
+        {posts.length ? (
+          <div class="pj-posts">{posts.map((post, index) => <PostCard post={post} projectSlug={project.slug} featured={index === 0} preview={preview} />)}</div>
+        ) : (
+          <div class="pj-empty"><strong>Pronto publicaremos las primeras notas.</strong>Aquí encontrarás la cobertura de cada presentación.</div>
+        )}
+      </div>
+    </section>
+
+    {indicators.length > 0 && (
+      <section class="pj-section pj-impact" aria-labelledby="impacto">
+        <div class="pj-wrap">
+          <p class="pj-eyebrow">Alcance</p>
+          <h2 id="impacto" class="pj-h2">Resultados registrados</h2>
+          <p class="pj-lead pj-impact__note">Cifras calculadas a partir de las actividades confirmadas por el equipo de FARECOH. Se actualizan conforme se valida cada presentación.</p>
+          <dl class="pj-impact__grid">
+            {indicators.map((item) => <div><dt>{item.label}</dt><dd>{item.value!.toLocaleString("es-HN")}</dd></div>)}
+          </dl>
+        </div>
+      </section>
+    )}
+  </ProjectShell>
+  <Lightbox />
+</InstitutionalLayout>
+
+<style>
+  .pjh { position: relative; isolation: isolate; overflow: hidden; color: #fff; background: radial-gradient(90% 120% at 100% 0%, rgba(0,165,223,0.28), transparent 55%), linear-gradient(160deg, #0b2f63 0%, var(--pj-navy) 70%); }
+  .pjh__bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+  .pjh--cover::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8,36,81,0.92) 0%, rgba(8,36,81,0.7) 50%, rgba(8,36,81,0.25) 100%); }
+  .pjh::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, var(--pj-gold), transparent 70%); }
+  .pjh__inner { display: grid; justify-items: start; gap: 1rem; padding-block: clamp(4.5rem, 10vw, 8rem); }
+  .pjh__period { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--pj-gold); }
+  .pjh__title { margin: 0; max-width: 16ch; font-family: var(--pj-serif); font-weight: 600; font-size: clamp(2.6rem, 6.5vw, 5rem); line-height: 1.02; letter-spacing: -0.015em; color: #fff !important; text-wrap: balance; }
+  .pjh__tagline { margin: 0; font-family: var(--pj-serif); font-style: italic; font-size: clamp(1.2rem, 2.2vw, 1.6rem); color: #e8d9a8; }
+  .pjh__summary { margin: 0.5rem 0 0; max-width: 58ch; font-size: 1.0625rem; line-height: 1.7; color: rgba(255,255,255,0.85); }
+  .pjh__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+
+  .pj-partners { border-bottom: 1px solid var(--pj-line); }
+  .pj-partners__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 3rem; padding-block: 1.75rem; }
+  .pj-partners__item { display: grid; place-items: center; min-height: 3.5rem; text-decoration: none; }
+  .pj-partners__item img { max-height: 3.5rem; max-width: 11rem; width: auto; object-fit: contain; }
+  .pj-partners__item span { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pj-navy); }
+
+  .pj-about { display: grid; gap: 2.5rem; }
+  @media (min-width: 960px) { .pj-about { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 4.5rem; } }
+  .pj-scope { display: grid; gap: 1px; margin: 1.75rem 0 0; border-radius: 14px; overflow: hidden; background: var(--pj-line); border: 1px solid var(--pj-line); }
+  .pj-scope div { display: grid; gap: 0.2rem; padding: 1rem 1.2rem; background: #fff; }
+  .pj-scope dt { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #8a8587; }
+  .pj-scope dd { margin: 0; font-weight: 600; color: var(--pj-navy); }
+
+  .pj-stack { display: grid; gap: 1rem; }
+  .pj-posts { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+
+  .pj-groups { display: grid; gap: 1.25rem; margin-top: 2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+  .pj-group { padding: 1.25rem; border: 1px solid var(--pj-line); border-radius: 16px; }
+  .pj-group__media { display: grid; place-items: center; aspect-ratio: 4 / 3; margin-bottom: 1rem; border-radius: 10px; overflow: hidden; background: linear-gradient(150deg, var(--pj-navy), var(--pj-blue)); color: var(--pj-gold); font-size: 2.5rem; }
+  .pj-group__media img { width: 100%; height: 100%; object-fit: cover; }
+  .pj-group h3 { margin: 0; font-family: var(--pj-serif); font-size: 1.3rem; font-weight: 600; }
+  .pj-group p { margin: 0.5rem 0 0; font-size: 0.9rem; line-height: 1.6; }
+  .pj-group__count { font-size: 0.8rem !important; font-weight: 600; color: var(--pj-blue-mid); }
+
+  .pj-impact { background: var(--pj-navy); color: #fff; }
+  .pj-impact .pj-h2 { color: #fff; }
+  .pj-impact__note { color: rgba(255,255,255,0.75); font-size: 0.95rem; }
+  .pj-impact__grid { display: grid; gap: 1px; margin: 2.25rem 0 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); background: rgba(255,255,255,0.12); border-radius: 16px; overflow: hidden; }
+  .pj-impact__grid div { display: flex; flex-direction: column-reverse; gap: 0.4rem; padding: 1.6rem; background: var(--pj-navy); }
+  .pj-impact__grid dt { font-size: 0.8rem; color: rgba(255,255,255,0.7); }
+  .pj-impact__grid dd { margin: 0; font-family: var(--pj-serif); font-size: 2.6rem; font-weight: 600; color: var(--pj-gold); line-height: 1; }
+</style>

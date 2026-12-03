@@ -1,0 +1,61 @@
+---
+interface Props {
+  readonly url: string;
+  readonly title: string;
+}
+const { url, title } = Astro.props;
+const u = encodeURIComponent(url);
+const t = encodeURIComponent(title);
+const links = [
+  { label: "WhatsApp", href: `https://wa.me/?text=${t}%20${u}`, icon: "M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21Zm6-12c0 4 3 7 7 7l1.2-1.8-2.4-1.2-1 .9a4.5 4.5 0 0 1-2.7-2.7l.9-1-1.2-2.4L9 9Z" },
+  { label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${u}`, icon: "M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" },
+  { label: "X", href: `https://twitter.com/intent/tweet?url=${u}&text=${t}`, icon: "M4 4l16 16M20 4 4 20" },
+  { label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`, icon: "M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2zM4 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4z" },
+];
+---
+
+<div class="pj-share">
+  <span class="pj-share__label">Compartir</span>
+  <ul>
+    {links.map((link) => (
+      <li>
+        <a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`Compartir en ${link.label}`} title={link.label}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={link.icon} /></svg>
+        </a>
+      </li>
+    ))}
+    <li>
+      <button type="button" data-copy-link={url} aria-label="Copiar enlace" title="Copiar enlace">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
+      </button>
+    </li>
+  </ul>
+  <span class="pj-share__status" role="status" aria-live="polite"></span>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-copy-link]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const status = button.closest(".pj-share")?.querySelector<HTMLElement>(".pj-share__status");
+      try {
+        await navigator.clipboard.writeText(button.dataset.copyLink ?? location.href);
+        if (status) status.textContent = "Enlace copiado";
+      } catch {
+        if (status) status.textContent = "No se pudo copiar";
+      }
+      setTimeout(() => { if (status) status.textContent = ""; }, 2500);
+    });
+  });
+</script>
+
+<style>
+  .pj-share { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+  .pj-share__label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #8a8587; }
+  .pj-share ul { display: flex; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+  .pj-share a, .pj-share button {
+    display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+    border: 1px solid var(--pj-line); background: #fff; color: var(--pj-navy); cursor: pointer; transition: all 160ms ease;
+  }
+  .pj-share a:hover, .pj-share button:hover { background: var(--pj-navy); border-color: var(--pj-navy); color: #fff; }
+  .pj-share__status { font-size: 0.8rem; color: var(--pj-blue); }
+</style>

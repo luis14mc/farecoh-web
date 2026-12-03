@@ -1,7 +1,8 @@
 import { Calendar, ChevronRight, LogOut } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ROLE_LABELS, type UserProfile } from "@/lib/auth";
+import type { UserProfile } from "@/lib/auth";
+import { ROLE_LABELS } from "@/lib/roles";
 
 interface AdminPageHeaderProps {
   title: string;
