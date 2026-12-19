@@ -2,22 +2,25 @@
 import InstitutionalLayout from "@/layouts/InstitutionalLayout.astro";
 import "@/styles/projects.css";
 import { listProjects } from "@/services/projects/repository";
-import { formatPeriod, mediaUrl, projectPath } from "@/services/projects/public";
+import { formatPeriod, localizeProject, mediaUrl, projectPath } from "@/services/projects/public";
+import { langFromLocals, pick, tr } from "@/i18n";
 
-const projects = await listProjects().catch(() => []);
+const lang = langFromLocals(Astro.locals);
+
+const projects = (await listProjects().catch(() => [])).map((project) => localizeProject(project, lang));
 // Mientras haya un solo proyecto publicado, /proyectos lleva directo a él.
 if (projects.length === 1) return Astro.redirect(projectPath(projects[0].slug), 302);
-const title = "Proyectos y campañas culturales | FARECOH";
-const description = "Proyectos de FARECOH que llevan la música y el arte a las comunidades de Honduras: agenda de presentaciones, noticias y memoria de cada iniciativa.";
+const title = tr(lang, "Proyectos y campañas culturales | FARECOH", "Cultural projects and campaigns | FARECOH");
+const description = tr(lang, "Proyectos de FARECOH que llevan la música y el arte a las comunidades de Honduras: agenda de presentaciones, noticias y memoria de cada iniciativa.", "FARECOH projects that bring music and art to communities in Honduras: performance schedules, news and a record of each initiative.");
 ---
 
-<InstitutionalLayout title={title} description={description} canonicalPath="/proyectos" breadcrumbs={[{ name: "Proyectos", path: "/proyectos" }]}>
+<InstitutionalLayout title={title} description={description} canonicalPath="/proyectos" breadcrumbs={[{ name: tr(lang, "Proyectos", "Projects"), path: "/proyectos" }]}>
   <div class="pj">
     <section class="pj-section pj-list">
       <div class="pj-wrap">
-        <p class="pj-eyebrow">Proyectos</p>
-        <h1 class="pj-h2 pj-list__title">Música y arte que llegan a las comunidades</h1>
-        <p class="pj-lead">Cada proyecto documenta sus presentaciones, noticias y resultados, y permanece disponible como memoria del trabajo realizado.</p>
+        <p class="pj-eyebrow">{tr(lang, "Proyectos", "Projects")}</p>
+        <h1 class="pj-h2 pj-list__title">{tr(lang, "Música y arte que llegan a las comunidades", "Music and art that reach communities")}</h1>
+        <p class="pj-lead">{tr(lang, "Cada proyecto documenta sus presentaciones, noticias y resultados, y permanece disponible como memoria del trabajo realizado.", "Each project documents its performances, news and results, and remains available as a record of the work done.")}</p>
 
         {projects.length ? (
           <div class="pj-list__grid">
@@ -29,16 +32,16 @@ const description = "Proyectos de FARECOH que llevan la música y el arte a las 
                     : <span class="pj-pcard__fallback"><span>{project.title}</span></span>}
                 </span>
                 <span class="pj-pcard__body">
-                  {formatPeriod(project.period_start, project.period_end) && <span class="pj-pcard__period">{formatPeriod(project.period_start, project.period_end)}</span>}
+                  {formatPeriod(project.period_start, project.period_end, lang) && <span class="pj-pcard__period">{formatPeriod(project.period_start, project.period_end, lang)}</span>}
                   <span class="pj-pcard__title">{project.title}</span>
                   {project.tagline && <span class="pj-pcard__tag">{project.tagline}</span>}
-                  <span class="pj-link">Ver proyecto</span>
+                  <span class="pj-link">{tr(lang, "Ver proyecto", "View project")}</span>
                 </span>
               </a>
             ))}
           </div>
         ) : (
-          <div class="pj-empty" style="margin-top:2.5rem"><strong>Pronto publicaremos nuestros proyectos.</strong>Vuelve a visitarnos.</div>
+          <div class="pj-empty" style="margin-top:2.5rem"><strong>{tr(lang, "Pronto publicaremos nuestros proyectos.", "We will publish our projects soon.")}</strong>{tr(lang, "Vuelve a visitarnos.", "Please check back.")}</div>
         )}
       </div>
     </section>

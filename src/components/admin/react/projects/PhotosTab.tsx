@@ -63,6 +63,8 @@ export function PhotosTab({ project, media, setMedia, municipalities, activities
               </p>
               <input className={`${inputClass} h-8 text-xs`} placeholder="Descripción" defaultValue={item.caption ?? ""}
                 onBlur={(e) => e.target.value !== (item.caption ?? "") && void update(item, { caption: e.target.value || null })} />
+              <input lang="en" className={`${inputClass} h-8 text-xs`} placeholder="Descripción en inglés" defaultValue={item.caption_en ?? ""}
+                onBlur={(e) => e.target.value !== (item.caption_en ?? "") && void update(item, { caption_en: e.target.value || null })} />
               <div className="flex gap-1.5">
                 <input className={`${inputClass} h-8 text-xs`} placeholder="Crédito" defaultValue={item.credit ?? ""}
                   onBlur={(e) => e.target.value !== (item.credit ?? "") && void update(item, { credit: e.target.value || null })} />

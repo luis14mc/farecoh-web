@@ -1,8 +1,11 @@
 ---
 import type { Post } from "@/services/projects/repository";
-import { POST_CATEGORY_LABELS } from "@/services/projects/validation";
+import { postCategoryLabels } from "@/services/projects/validation";
 import { markdownToText } from "@/services/projects/markdown";
 import { mediaUrl, projectPath, publishedDate } from "@/services/projects/public";
+import { langFromLocals, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
 
 interface Props {
   readonly post: Post;
@@ -13,8 +16,10 @@ interface Props {
 const { post, projectSlug, featured = false, preview = false } = Astro.props;
 const href = projectPath(projectSlug, "noticias", post.slug) + (preview ? "?vista-previa=1" : "");
 const cover = mediaUrl(post.cover_media_id, featured ? "full" : "thumb");
-const excerpt = post.summary ?? markdownToText(post.body_md, 170);
-const date = publishedDate(post.published_at);
+const title = pick(lang, post.title, post.title_en);
+const hasEnglishBody = lang === "en" && Boolean(post.body_md_en?.trim());
+const excerpt = pick(lang, post.summary, post.summary_en) || markdownToText(hasEnglishBody ? post.body_md_en! : post.body_md, 170);
+const date = publishedDate(post.published_at, lang);
 ---
 
 <article class:list={["pj-post", { "pj-post--featured": featured }]}>
@@ -23,11 +28,11 @@ const date = publishedDate(post.published_at);
   </a>
   <div class="pj-post__body">
     <p class="pj-post__meta">
-      <span>{POST_CATEGORY_LABELS[post.category]}</span>
+      <span>{postCategoryLabels(lang)[post.category]}</span>
       {post.municipality_name && <span>· {post.municipality_name}</span>}
-      {post.status === "draft" && <span class="pj-post__draft">Borrador</span>}
+      {post.status === "draft" && <span class="pj-post__draft">{tr(lang, "Borrador", "Draft")}</span>}
     </p>
-    <h3 class="pj-post__title"><a href={href}>{post.title}</a></h3>
+    <h3 class="pj-post__title"><a href={href}>{title}</a></h3>
     {excerpt && <p class="pj-post__excerpt">{excerpt}</p>}
     {date && <time class="pj-post__date" datetime={post.published_at!}>{date}</time>}
   </div>

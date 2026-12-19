@@ -1,15 +1,19 @@
 ---
-import { seoPages } from "@/data/seo";
+import { getSeoPages } from "@/data/seo";
 import InstitutionalLayout from "@/layouts/InstitutionalLayout.astro";
-import { FARECOH_PARTNERS } from "@/data/farecoh";
+import { getFarecoh } from "@/data/content";
+import { langFromLocals, tr } from "@/i18n";
 
-const { title, description } = seoPages.partners;
+const lang = langFromLocals(Astro.locals);
+const { FARECOH_PARTNERS } = getFarecoh(lang);
+
+const { title, description } = getSeoPages(lang).partners;
 
 const regionLabels: Record<string, string> = {
-  multilateral: "Cooperación multilateral",
-  americas: "Américas",
-  europe: "Europa",
-  "central-america": "Centroamérica",
+  multilateral: tr(lang, "Cooperación multilateral", "Multilateral cooperation"),
+  americas: tr(lang, "Américas", "Americas"),
+  europe: tr(lang, "Europa", "Europe"),
+  "central-america": tr(lang, "Centroamérica", "Central America"),
 };
 
 const regionColors: Record<string, string> = {
@@ -25,29 +29,32 @@ const partnerCount = String(FARECOH_PARTNERS.length).padStart(2, "0");
 <InstitutionalLayout
   title={title}
   description={description}
-  breadcrumbs={[{ name: "Alianzas", path: "/alianzas" }]}
+  breadcrumbs={[{ name: tr(lang, "Alianzas", "Partnerships"), path: "/alianzas" }]}
   canonicalPath="/alianzas"
   active="partners"
 >
   <section class="partners-hero">
     <div class="partners-hero__shell">
       <aside class="partners-hero__rail" aria-hidden="true">
-        <span class="partners-hero__rail-eyebrow">Cooperación</span>
+        <span class="partners-hero__rail-eyebrow">{tr(lang, "Cooperación", "Cooperation")}</span>
         <span class="partners-hero__rail-line"></span>
-        <span class="partners-hero__rail-meta">Internacional</span>
+        <span class="partners-hero__rail-meta">{tr(lang, "Internacional", "International")}</span>
       </aside>
 
       <div class="partners-hero__content">
         <p class="partners-hero__eyebrow">
           <span class="partners-hero__bar"></span>
-          Alianzas estratégicas
+          {tr(lang, "Alianzas estratégicas", "Strategic partnerships")}
         </p>
         <h1 class="partners-hero__title">
-          Cinco aliados, una <em>red de cooperación</em> sostenida.
+          {lang === "en"
+            ? <>Five partners, one lasting <em>cooperation network</em>.</>
+            : <>Cinco aliados, una <em>red de cooperación</em> sostenida.</>}
         </h1>
         <p class="partners-hero__lead">
-          La fundación opera en articulación con organismos multilaterales,
-          agencias nacionales de cooperación y redes artísticas internacionales.
+          {tr(lang,
+            "La fundación opera en articulación con organismos multilaterales, agencias nacionales de cooperación y redes artísticas internacionales.",
+            "The foundation works hand in hand with multilateral organizations, national cooperation agencies and international arts networks.")}
         </p>
       </div>
     </div>
@@ -55,13 +62,13 @@ const partnerCount = String(FARECOH_PARTNERS.length).padStart(2, "0");
 
   <section class="partners-grid" aria-labelledby="partners-grid-title">
     <div class="partners-grid__shell">
-      <h2 id="partners-grid-title" class="sr-only">Listado de aliados</h2>
+      <h2 id="partners-grid-title" class="sr-only">{tr(lang, "Listado de aliados", "Partner list")}</h2>
 
       <aside class="partners-grid__rail" aria-hidden="true">
-        <span class="partners-grid__rail-eyebrow">Red</span>
+        <span class="partners-grid__rail-eyebrow">{tr(lang, "Red", "Network")}</span>
         <span class="partners-grid__rail-num">{partnerCount}</span>
         <span class="partners-grid__rail-line"></span>
-        <span class="partners-grid__rail-meta">Cooperantes</span>
+        <span class="partners-grid__rail-meta">{tr(lang, "Cooperantes", "Partners")}</span>
       </aside>
 
       <ol class="partners-grid__list" role="list">
@@ -91,14 +98,16 @@ const partnerCount = String(FARECOH_PARTNERS.length).padStart(2, "0");
       <div class="partners-cta__content">
         <p class="partners-cta__eyebrow">
           <span class="partners-cta__bar"></span>
-          ¿Sumarse a la red?
+          {tr(lang, "¿Sumarse a la red?", "Join the network?")}
         </p>
         <h2 class="partners-cta__title">
-          ¿Su organización busca articularse con un <em>programa artístico</em> educativo?
+          {lang === "en"
+            ? <>Is your organization looking to partner with an educational <em>arts program</em>?</>
+            : <>¿Su organización busca articularse con un <em>programa artístico</em> educativo?</>}
         </h2>
       </div>
       <a href="mailto:info@farecoh.org" class="btn">
-        Escribir al equipo
+        {tr(lang, "Escribir al equipo", "Write to the team")}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M5 12h14M12 5l7 7-7 7"/>
         </svg>

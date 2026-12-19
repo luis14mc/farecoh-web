@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import { hashPassword } from "../src/lib/auth.ts";
 import { getDbPool } from "../src/lib/db.ts";
 import { processImage } from "../src/services/projects/image.ts";
+import { applyEnglishContent } from "./english-content.ts";
 
 const PROJECT_SLUG = "navidad-de-paz-arte-y-esperanza";
 const AGENDA_LINK = `Consulta las [próximas presentaciones](/proyectos/${PROJECT_SLUG}/agenda) en la agenda del proyecto.`;
@@ -140,6 +141,11 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
          WHERE original_name = '01-banda.jpg' AND caption = 'La agrupación durante la inauguración en Chiminike.'`,
       );
     },
+  },
+  {
+    // Versión en inglés del sitio (/en): traduce el contenido ya cargado sin tocar lo editado en el admin.
+    name: "2026-12-19-contenido-en-ingles",
+    run: (client) => applyEnglishContent(client),
   },
 ];
 

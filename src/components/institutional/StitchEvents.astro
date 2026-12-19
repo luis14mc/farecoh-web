@@ -1,6 +1,9 @@
 ---
-import { eventDateLabel, listPublicEvents, salesAreOpen } from "@/services/public-events";
+import { eventDateLabel, listPublicEvents, localizeEvent, salesAreOpen } from "@/services/public-events";
 import { formatSiteCurrency } from "@/lib/locale";
+import { DATE_LOCALE, langFromLocals, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
 
 interface Props {
   readonly eyebrow: string;
@@ -9,7 +12,7 @@ interface Props {
 }
 
 const { eyebrow, headline, source } = Astro.props;
-const events = (await listPublicEvents()).slice(0, 3);
+const events = (await listPublicEvents()).slice(0, 3).map((event) => localizeEvent(event, lang));
 ---
 
 <section id="eventos" class="fc-events" aria-labelledby="events-title">
@@ -24,7 +27,7 @@ const events = (await listPublicEvents()).slice(0, 3);
         <p class="fc-events__sub">{source}</p>
       </div>
       <a href="/eventos" class="fc-events__link">
-        <span>Ver todos los eventos</span>
+        <span>{tr(lang, "Ver todos los eventos", "See all events")}</span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="5" width="18" height="16" rx="3" />
           <path d="M8 3v4M16 3v4M3 11h18" />
@@ -32,12 +35,12 @@ const events = (await listPublicEvents()).slice(0, 3);
       </a>
     </header>
 
-    {!events.length && <p class="fc-events__sub">Consulta la cartelera para conocer nuestros eventos.</p>}
+    {!events.length && <p class="fc-events__sub">{tr(lang, "Consulta la cartelera para conocer nuestros eventos.", "Check the calendar to see our events.")}</p>}
     {events.map((event) => {
       const learnHref = `/eventos/${event.slug}`;
       const image = event.image_url ?? (event.slug === "pink-floyd" ? "/images/evento/hero.webp" : "/images/farecoh-hero-orchestra.webp");
       const day = event.event_date.slice(8);
-      const month = new Intl.DateTimeFormat("es-HN", { month: "short", timeZone: "UTC" })
+      const month = new Intl.DateTimeFormat(DATE_LOCALE[lang], { month: "short", timeZone: "UTC" })
         .format(new Date(event.event_date)).toUpperCase();
       return <article class="fc-events__card">
       <div class="fc-events__media">
@@ -62,19 +65,19 @@ const events = (await listPublicEvents()).slice(0, 3);
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
           </svg>
-          <span>{eventDateLabel(event.event_date)} · {event.event_time}</span>
+          <span>{eventDateLabel(event.event_date, lang)} · {event.event_time}</span>
         </p>
 
         <p class="fc-events__desc">{event.subtitle ?? event.description}</p>
 
         <div class="fc-events__actions">
           {salesAreOpen(event) && <a href={`${learnHref}/boletos`} class="fc-events__cta">
-            <span>Reservar asiento</span>
+            <span>{tr(lang, "Reservar asiento", "Book a seat")}</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>
           </a>}
-          <a href={learnHref} class="fc-events__secondary">Detalles del evento</a>
+          <a href={learnHref} class="fc-events__secondary">{tr(lang, "Detalles del evento", "Event details")}</a>
         </div>
       </div>
     </article>;

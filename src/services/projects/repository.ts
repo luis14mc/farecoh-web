@@ -37,6 +37,11 @@ export interface Project {
   status: PublishStatus;
   featured: boolean;
   updated_at: string;
+  title_en: string | null;
+  tagline_en: string | null;
+  summary_en: string | null;
+  body_md_en: string | null;
+  region_en: string | null;
 }
 
 export interface Group {
@@ -48,6 +53,8 @@ export interface Group {
   photo_media_id: string | null;
   members_count: number | null;
   sort_order: number;
+  name_en: string | null;
+  description_en: string | null;
 }
 
 export interface Municipality {
@@ -61,6 +68,7 @@ export interface Municipality {
   latitude: number | null;
   longitude: number | null;
   confirmed: boolean;
+  description_en: string | null;
 }
 
 export interface Activity {
@@ -83,6 +91,9 @@ export interface Activity {
   attendees: number | null;
   artists: number | null;
   published: boolean;
+  title_en: string | null;
+  notes_en: string | null;
+  group_name_en: string | null;
 }
 
 export interface Post {
@@ -104,6 +115,9 @@ export interface Post {
   published_at: string | null;
   updated_at: string;
   photo_count: number;
+  title_en: string | null;
+  summary_en: string | null;
+  body_md_en: string | null;
 }
 
 export interface MediaItem {
@@ -121,6 +135,7 @@ export interface MediaItem {
   published: boolean;
   original_name: string | null;
   created_at: string;
+  caption_en: string | null;
 }
 
 type Client = import("pg").PoolClient;
@@ -156,7 +171,32 @@ function requireId(id: string, label = "Registro") {
 
 /* ─────────── Proyectos ─────────── */
 
+/** Guarda los campos en inglés (opcionales) de un registro recién creado o editado. */
+const ENGLISH_TABLES = {
+  projects: ["title_en", "tagline_en", "summary_en", "body_md_en", "region_en"],
+  project_groups: ["name_en", "description_en"],
+  project_municipalities: ["description_en"],
+  project_activities: ["title_en", "notes_en"],
+  project_posts: ["title_en", "summary_en", "body_md_en"],
+  project_media: ["caption_en"],
+} as const;
+
+async function saveEnglish<T extends keyof typeof ENGLISH_TABLES>(
+  client: Client,
+  table: T,
+  id: string,
+  english: Partial<Record<(typeof ENGLISH_TABLES)[T][number], string | null>>,
+) {
+  const columns = ENGLISH_TABLES[table];
+  const values = columns.map((column) => (english as Record<string, string | null | undefined>)[column] ?? null);
+  await client.query(
+    `UPDATE public.${table} SET (${columns.join(", ")}) = ROW(${columns.map((_, i) => `$${i + 1}`).join(", ")}) WHERE id = $${columns.length + 1}`,
+    [...values, id],
+  );
+}
+
 const projectFields = `p.id, p.slug, p.title, p.tagline, p.summary, p.body_md,
+  p.title_en, p.tagline_en, p.summary_en, p.body_md_en, p.region_en,
   p.period_start::text AS period_start, p.period_end::text AS period_end, p.region, p.planned_scope,
   p.cover_media_id, p.partners, p.status, p.featured, p.updated_at`;
 
@@ -201,8 +241,9 @@ export function saveProject(id: string | null, input: ProjectInput, actor: strin
           values,
         );
     if (!rows[0]) throw new ProjectError("Proyecto no encontrado.", 404);
+    await saveEnglish(client, "projects", rows[0].id, input.english);
     await audit(client, id ? "project_updated" : "project_created", "projects", rows[0].id, actor);
-    return rows[0];
+    return { ...rows[0], ...input.english };
   });
 }
 
@@ -232,8 +273,9 @@ export function saveGroup(projectId: string, id: string | null, input: GroupInpu
           [...values, projectId],
         );
     if (!rows[0]) throw new ProjectError("Agrupación no encontrada.", 404);
+    await saveEnglish(client, "project_groups", rows[0].id, input.english);
     await audit(client, id ? "project_group_updated" : "project_group_created", "project_groups", rows[0].id, actor);
-    return rows[0];
+    return { ...rows[0], ...input.english };
   });
 }
 
@@ -241,7 +283,7 @@ export function saveGroup(projectId: string, id: string | null, input: GroupInpu
 
 export function listMunicipalities(projectId: string) {
   return queryRows<Municipality>(
-    `SELECT id, project_id, slug, name, department, description, photo_media_id,
+    `SELECT id, project_id, slug, name, department, description, description_en, photo_media_id,
        latitude::float8 AS latitude, longitude::float8 AS longitude, confirmed
      FROM public.project_municipalities WHERE project_id = $1 ORDER BY name`,
     [projectId],
@@ -254,7 +296,7 @@ export function saveMunicipality(projectId: string, id: string | null, input: Mu
   return inTransaction(async (client) => {
     const values = [input.slug, input.name, input.department, input.description, input.photo_media_id,
       input.latitude, input.longitude, input.confirmed];
-    const returning = `RETURNING id, project_id, slug, name, department, description, photo_media_id,
+    const returning = `RETURNING id, project_id, slug, name, department, description, description_en, photo_media_id,
       latitude::float8 AS latitude, longitude::float8 AS longitude, confirmed`;
     const { rows } = id
       ? await client.query<Municipality>(
@@ -268,16 +310,18 @@ export function saveMunicipality(projectId: string, id: string | null, input: Mu
           [...values, projectId],
         );
     if (!rows[0]) throw new ProjectError("Municipio no encontrado.", 404);
+    await saveEnglish(client, "project_municipalities", rows[0].id, input.english);
     await audit(client, id ? "project_municipality_updated" : "project_municipality_created", "project_municipalities", rows[0].id, actor);
-    return rows[0];
+    return { ...rows[0], ...input.english };
   });
 }
 
 /* ─────────── Agenda ─────────── */
 
 const activitySelect = `SELECT a.id, a.project_id, a.municipality_id, m.name AS municipality_name, m.slug AS municipality_slug,
-    m.department, a.group_id, g.name AS group_name, a.title, a.activity_date::text AS activity_date, a.activity_time,
-    a.venue, a.maps_url, a.status, a.notes, a.invitation_media_id, a.attendees, a.artists, a.published
+    m.department, a.group_id, g.name AS group_name, g.name_en AS group_name_en, a.title, a.title_en,
+    a.activity_date::text AS activity_date, a.activity_time,
+    a.venue, a.maps_url, a.status, a.notes, a.notes_en, a.invitation_media_id, a.attendees, a.artists, a.published
   FROM public.project_activities a
   JOIN public.project_municipalities m ON m.id = a.municipality_id
   LEFT JOIN public.project_groups g ON g.id = a.group_id`;
@@ -319,6 +363,7 @@ export function saveActivity(projectId: string, id: string | null, input: Activi
           [...values, projectId],
         );
     if (!rows[0]) throw new ProjectError("Actividad no encontrada.", 404);
+    await saveEnglish(client, "project_activities", rows[0].id, input.english);
     if (input.invitation_media_id) {
       await client.query(
         "UPDATE public.project_media SET activity_id = $1, municipality_id = $2, kind = 'invitation' WHERE id = $3 AND project_id = $4",
@@ -333,7 +378,8 @@ export function saveActivity(projectId: string, id: string | null, input: Activi
 
 /* ─────────── Noticias ─────────── */
 
-const postSelect = `SELECT n.id, n.project_id, n.slug, n.title, n.summary, n.body_md, n.category, n.cover_media_id,
+const postSelect = `SELECT n.id, n.project_id, n.slug, n.title, n.summary, n.body_md,
+    n.title_en, n.summary_en, n.body_md_en, n.category, n.cover_media_id,
     n.municipality_id, m.name AS municipality_name, n.activity_id, n.activity_date::text AS activity_date, n.author,
     n.social_links, n.status, n.published_at, n.updated_at,
     (SELECT count(*)::int FROM public.project_media pm WHERE pm.post_id = n.id AND pm.kind = 'photo' AND pm.published) AS photo_count
@@ -351,8 +397,8 @@ export function listPosts(projectId: string, { includeDrafts = false, category =
 
 /** Últimas notas publicadas de todos los proyectos publicados (portada del sitio). */
 export function listLatestPublishedPosts(limit = 3) {
-  return queryRows<Post & { project_slug: string; project_title: string }>(
-    `SELECT q.*, p.slug AS project_slug, p.title AS project_title
+  return queryRows<Post & { project_slug: string; project_title: string; project_title_en: string | null }>(
+    `SELECT q.*, p.slug AS project_slug, p.title AS project_title, p.title_en AS project_title_en
      FROM (${postSelect} WHERE n.status = 'published' AND n.published_at <= now()) q
      JOIN public.projects p ON p.id = q.project_id AND p.status = 'published'
      ORDER BY q.published_at DESC LIMIT $1`,
@@ -404,6 +450,7 @@ export function savePost(projectId: string, id: string | null, input: PostInput,
           [...values, projectId, actor],
         );
     if (!rows[0]) throw new ProjectError("Noticia no encontrada.", 404);
+    await saveEnglish(client, "project_posts", rows[0].id, input.english);
     if (input.cover_media_id) {
       await client.query("UPDATE public.project_media SET post_id = COALESCE(post_id, $1) WHERE id = $2 AND project_id = $3", [rows[0].id, input.cover_media_id, projectId]);
     }
@@ -442,7 +489,7 @@ export function deleteResource(projectId: string, resource: DeletableResource, i
 
 /* ─────────── Medios ─────────── */
 
-const mediaFields = `id, project_id, kind, width, height, caption, credit, municipality_id, activity_id, post_id,
+const mediaFields = `id, project_id, kind, width, height, caption, caption_en, credit, municipality_id, activity_id, post_id,
   sort_order, published, original_name, created_at`;
 
 export function listMedia(projectId: string, filter: { kind?: MediaItem["kind"]; postId?: string; activityId?: string; municipalityId?: string; publishedOnly?: boolean } = {}) {
@@ -484,7 +531,8 @@ export function insertMedia(
 }
 
 export function updateMediaMeta(projectId: string, id: string, meta: { caption: string | null; credit: string | null;
-  municipality_id: string | null; activity_id: string | null; post_id: string | null; sort_order: number; published: boolean }, actor: string) {
+  municipality_id: string | null; activity_id: string | null; post_id: string | null; sort_order: number; published: boolean;
+  english?: { caption_en: string | null } }, actor: string) {
   requireId(projectId, "Proyecto");
   requireId(id, "Imagen");
   return inTransaction(async (client) => {
@@ -494,8 +542,9 @@ export function updateMediaMeta(projectId: string, id: string, meta: { caption: 
       [meta.caption, meta.credit, meta.municipality_id, meta.activity_id, meta.post_id, meta.sort_order, meta.published, id, projectId],
     );
     if (!rows[0]) throw new ProjectError("Imagen no encontrada.", 404);
+    if (meta.english) await saveEnglish(client, "project_media", id, meta.english);
     await audit(client, "project_media_updated", "project_media", id, actor);
-    return rows[0];
+    return { ...rows[0], ...(meta.english ?? {}) };
   });
 }
 

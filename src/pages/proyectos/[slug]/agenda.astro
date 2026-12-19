@@ -4,20 +4,24 @@ import ProjectShell from "@/components/projects/ProjectShell.astro";
 import ActivityCard from "@/components/projects/ActivityCard.astro";
 import Lightbox from "@/components/projects/Lightbox.astro";
 import { getProjectBySlug, listActivities } from "@/services/projects/repository";
-import { canPreview, formatPeriod, projectPath, todayIso } from "@/services/projects/public";
+import { canPreview, formatPeriod, localizeActivity, localizeProject, projectPath, todayIso } from "@/services/projects/public";
 import { absoluteUrl } from "@/lib/seo";
 import { eventStartIso } from "@/data/seo";
+import { langFromLocals, pathFor, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
 
 const preview = await canPreview(Astro);
-const project = await getProjectBySlug(Astro.params.slug ?? "", { includeDrafts: preview });
-if (!project) return Astro.rewrite("/404");
+const rawProject = await getProjectBySlug(Astro.params.slug ?? "", { includeDrafts: preview });
+if (!rawProject) return Astro.rewrite("/404");
+const project = localizeProject(rawProject, lang);
 
 const today = todayIso();
-const activities = await listActivities(project.id);
+const activities = (await listActivities(project.id)).map((a) => localizeActivity(a, lang));
 // Próximas primero (cronológico); luego el historial (más reciente primero).
 const upcoming = activities.filter((a) => a.activity_date >= today);
 const history = activities.filter((a) => a.activity_date < today).reverse();
-const period = formatPeriod(project.period_start, project.period_end);
+const period = formatPeriod(project.period_start, project.period_end, lang);
 
 const jsonLd = upcoming.filter((a) => a.status !== "cancelled").map((a) => ({
   "@context": "https://schema.org",
@@ -34,34 +38,36 @@ const jsonLd = upcoming.filter((a) => a.status !== "cancelled").map((a) => ({
   },
   performer: a.group_name ? { "@type": "MusicGroup", name: a.group_name } : undefined,
   organizer: { "@id": absoluteUrl("/#organizacion") },
-  url: absoluteUrl(projectPath(project.slug, "agenda")),
+  url: absoluteUrl(pathFor(projectPath(project.slug, "agenda"), lang)),
 }));
 ---
 
 <InstitutionalLayout
-  title={`Agenda · ${project.title} | FARECOH`}
-  description={`Fechas, horarios y lugares de las presentaciones de ${project.title}${project.region ? ` en ${project.region}` : ""}. Consulta las próximas y el historial.`}
+  title={`${tr(lang, "Agenda", "Schedule")} · ${project.title} | FARECOH`}
+  description={lang === "en"
+    ? `Dates, times and venues of ${project.title} performances${project.region ? ` in ${project.region}` : ""}. See upcoming and past performances.`
+    : `Fechas, horarios y lugares de las presentaciones de ${project.title}${project.region ? ` en ${project.region}` : ""}. Consulta las próximas y el historial.`}
   canonicalPath={projectPath(project.slug, "agenda")}
   noindex={project.status !== "published"}
-  breadcrumbs={[{ name: "Proyectos", path: "/proyectos" }, { name: project.title, path: projectPath(project.slug) }, { name: "Agenda", path: projectPath(project.slug, "agenda") }]}
+  breadcrumbs={[{ name: tr(lang, "Proyectos", "Projects"), path: "/proyectos" }, { name: project.title, path: projectPath(project.slug) }, { name: tr(lang, "Agenda", "Schedule"), path: projectPath(project.slug, "agenda") }]}
   jsonLd={jsonLd.length ? jsonLd : undefined}
 >
   <ProjectShell slug={project.slug} title={project.title} active="agenda" preview={preview}>
     <header class="pj-section pj-pagehead">
       <div class="pj-wrap">
-        <p class="pj-eyebrow">Agenda</p>
-        <h1 class="pj-h2 pj-pagehead__title">Presentaciones</h1>
-        <p class="pj-lead">{period ? `${period}. ` : ""}Las fechas y lugares se actualizan conforme cada municipio los confirma.</p>
+        <p class="pj-eyebrow">{tr(lang, "Agenda", "Schedule")}</p>
+        <h1 class="pj-h2 pj-pagehead__title">{tr(lang, "Presentaciones", "Performances")}</h1>
+        <p class="pj-lead">{period ? `${period}. ` : ""}{tr(lang, "Las fechas y lugares se actualizan conforme cada municipio los confirma.", "Dates and venues are updated as each municipality confirms them.")}</p>
       </div>
     </header>
 
     <section class="pj-section pj-section--soft" aria-labelledby="proximas">
       <div class="pj-wrap">
-        <h2 id="proximas" class="pj-agenda__h">Próximas <span>{upcoming.length}</span></h2>
+        <h2 id="proximas" class="pj-agenda__h">{tr(lang, "Próximas", "Upcoming")} <span>{upcoming.length}</span></h2>
         {upcoming.length ? (
           <div class="pj-agenda__list">{upcoming.map((a) => <ActivityCard activity={a} today={today} projectSlug={project.slug} />)}</div>
         ) : (
-          <div class="pj-empty"><strong>No hay presentaciones próximas publicadas.</strong>Revisa el historial o vuelve pronto.</div>
+          <div class="pj-empty"><strong>{tr(lang, "No hay presentaciones próximas publicadas.", "No upcoming performances published.")}</strong>{tr(lang, "Revisa el historial o vuelve pronto.", "See past performances or check back soon.")}</div>
         )}
       </div>
     </section>
@@ -69,7 +75,7 @@ const jsonLd = upcoming.filter((a) => a.status !== "cancelled").map((a) => ({
     {history.length > 0 && (
       <section class="pj-section" aria-labelledby="historial">
         <div class="pj-wrap">
-          <h2 id="historial" class="pj-agenda__h">Historial <span>{history.length}</span></h2>
+          <h2 id="historial" class="pj-agenda__h">{tr(lang, "Historial", "Past performances")} <span>{history.length}</span></h2>
           <div class="pj-agenda__list">{history.map((a) => <ActivityCard activity={a} today={today} projectSlug={project.slug} />)}</div>
         </div>
       </section>

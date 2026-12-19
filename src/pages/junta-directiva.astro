@@ -1,9 +1,13 @@
 ---
-import { seoPages } from "@/data/seo";
+import { getSeoPages } from "@/data/seo";
 import InstitutionalLayout from "@/layouts/InstitutionalLayout.astro";
-import { FARECOH_BOARD } from "@/data/farecoh";
+import { getFarecoh } from "@/data/content";
+import { langFromLocals, tr } from "@/i18n";
 
-const { title, description } = seoPages.board;
+const lang = langFromLocals(Astro.locals);
+const { FARECOH_BOARD } = getFarecoh(lang);
+
+const { title, description } = getSeoPages(lang).board;
 
 const tones = [
   "var(--color-brand-blue)",
@@ -32,29 +36,32 @@ const boardCount = String(FARECOH_BOARD.length).padStart(2, "0");
 <InstitutionalLayout
   title={title}
   description={description}
-  breadcrumbs={[{ name: "Junta Directiva", path: "/junta-directiva" }]}
+  breadcrumbs={[{ name: tr(lang, "Junta Directiva", "Board of Directors"), path: "/junta-directiva" }]}
   canonicalPath="/junta-directiva"
   active="board"
 >
   <section class="board-hero">
     <div class="board-hero__shell">
       <aside class="board-hero__rail" aria-hidden="true">
-        <span class="board-hero__rail-eyebrow">Gobierno</span>
+        <span class="board-hero__rail-eyebrow">{tr(lang, "Gobierno", "Governance")}</span>
         <span class="board-hero__rail-line"></span>
-        <span class="board-hero__rail-meta">Cuerpo directivo</span>
+        <span class="board-hero__rail-meta">{tr(lang, "Cuerpo directivo", "Leadership")}</span>
       </aside>
 
       <div class="board-hero__content">
         <p class="board-hero__eyebrow">
           <span class="board-hero__bar"></span>
-          Junta directiva
+          {tr(lang, "Junta directiva", "Board of directors")}
         </p>
         <h1 class="board-hero__title">
-          La <em>junta directiva</em> que sostiene la misión.
+          {lang === "en"
+            ? <>The <em>board of directors</em> that sustains the mission.</>
+            : <>La <em>junta directiva</em> que sostiene la misión.</>}
         </h1>
         <p class="board-hero__lead">
-          Cargos ad-honorem ejercidos por profesionales y ciudadanos comprometidos
-          con el desarrollo humano a través del arte.
+          {tr(lang,
+            "Cargos ad-honorem ejercidos por profesionales y ciudadanos comprometidos con el desarrollo humano a través del arte.",
+            "Unpaid positions held by professionals and citizens committed to human development through the arts.")}
         </p>
       </div>
     </div>
@@ -62,13 +69,13 @@ const boardCount = String(FARECOH_BOARD.length).padStart(2, "0");
 
   <section class="board-list" aria-labelledby="board-list-title">
     <div class="board-list__shell">
-      <h2 id="board-list-title" class="sr-only">Listado de la junta directiva</h2>
+      <h2 id="board-list-title" class="sr-only">{tr(lang, "Listado de la junta directiva", "Board members")}</h2>
 
       <aside class="board-list__rail" aria-hidden="true">
-        <span class="board-list__rail-eyebrow">Cargos</span>
+        <span class="board-list__rail-eyebrow">{tr(lang, "Cargos", "Positions")}</span>
         <span class="board-list__rail-num">{boardCount}</span>
         <span class="board-list__rail-line"></span>
-        <span class="board-list__rail-meta">Ad-honorem</span>
+        <span class="board-list__rail-meta">{tr(lang, "Ad-honorem", "Volunteer")}</span>
       </aside>
 
       <ol class="board-list__items" role="list">
@@ -95,10 +102,9 @@ const boardCount = String(FARECOH_BOARD.length).padStart(2, "0");
   <section class="board-note">
     <div class="board-note__shell">
       <p class="board-note__text">
-        La junta directiva sesiona periódicamente y sus cargos son ejercidos de
-        forma voluntaria. Toda la operación institucional se sostiene gracias a
-        la cooperación internacional, los aportes solidarios y el trabajo de
-        equipo educativo.
+        {tr(lang,
+          "La junta directiva sesiona periódicamente y sus cargos son ejercidos de forma voluntaria. Toda la operación institucional se sostiene gracias a la cooperación internacional, los aportes solidarios y el trabajo de equipo educativo.",
+          "The board meets regularly and its members serve on a volunteer basis. All of the foundation's work is sustained by international cooperation, donations and the work of the education team.")}
       </p>
     </div>
   </section>

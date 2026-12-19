@@ -9,17 +9,14 @@ import StitchEvents from "@/components/institutional/StitchEvents.astro";
 import StitchCta from "@/components/institutional/StitchCta.astro";
 import StitchPress from "@/components/institutional/StitchPress.astro";
 
-import {
-  FARECOH_CONTEXT,
-  FARECOH_METADATA,
-  FARECOH_NARRATIVE,
-  FARECOH_PROGRAMS,
-  FARECOH_WHY_SUPPORT,
-  INSTITUTIONAL_STATS,
-} from "@/data/farecoh";
-import { seoPages } from "@/data/seo";
+import { getFarecoh } from "@/data/content";
+import { langFromLocals, tr } from "@/i18n";
+import { getSeoPages } from "@/data/seo";
 
-const { title, description, imageAlt } = seoPages.home;
+const lang = langFromLocals(Astro.locals);
+const { FARECOH_CONTEXT, FARECOH_METADATA, FARECOH_NARRATIVE, FARECOH_PROGRAMS, FARECOH_WHY_SUPPORT, INSTITUTIONAL_STATS } = getFarecoh(lang);
+
+const { title, description, imageAlt } = getSeoPages(lang).home;
 
 const foundationYear = FARECOH_METADATA.established;
 const yearsOfService = new Date().getFullYear() - foundationYear;
@@ -27,8 +24,12 @@ const yearsOfService = new Date().getFullYear() - foundationYear;
 const stats = [
   {
     value: "+" + yearsOfService,
-    label: "Años de trayectoria",
-    caption: `Desde ${foundationYear}, formando generaciones con arte y música en Honduras.`,
+    label: tr(lang, "Años de trayectoria", "Years of service"),
+    caption: tr(
+      lang,
+      `Desde ${foundationYear}, formando generaciones con arte y música en Honduras.`,
+      `Since ${foundationYear}, shaping generations through art and music in Honduras.`,
+    ),
   },
   ...INSTITUTIONAL_STATS,
 ];
@@ -59,13 +60,13 @@ const stats = [
     <div class="inst-shell hero-inst__shell">
       <div class="hero-inst__grid">
         <h1 id="hero-title" class="hero-inst__title">
-          Transformando vidas a través del{" "}
-          <span class="hero-inst__title-accent">arte, la educación y la esperanza.</span>
+          {tr(lang, "Transformando vidas a través del", "Transforming lives through")}{" "}
+          <span class="hero-inst__title-accent">{tr(lang, "arte, la educación y la esperanza.", "art, education and hope.")}</span>
         </h1>
 
         <div class="hero-inst__actions">
           <a href="/sobre-nosotros" class="inst-cta inst-cta--solid">
-            Conoce la fundación
+            {tr(lang, "Conoce la fundación", "Meet the foundation")}
             <span class="inst-cta__arrow" aria-hidden="true"></span>
           </a>
           <a
@@ -73,7 +74,7 @@ const stats = [
             class="inst-cta"
             style="color:#fff;border-color:rgba(255,255,255,0.5);"
           >
-            Ver programas
+            {tr(lang, "Ver programas", "See programs")}
             <span class="inst-cta__arrow" aria-hidden="true"></span>
           </a>
         </div>
@@ -82,7 +83,7 @@ const stats = [
 
     <div class="hero-inst__scrollbar" aria-hidden="true">
       <span>↓</span>
-      <small>Desplazar</small>
+      <small>{tr(lang, "Desplazar", "Scroll")}</small>
     </div>
   </section>
 
@@ -95,10 +96,10 @@ const stats = [
        PROGRAMAS — Cuatro tarjetas fotográficas
   ──────────────────────────────────────────────────────────────── -->
   <StitchPrograms
-    eyebrow="Lo que hacemos"
-    headline="Programas que combinan educación, arte y desarrollo comunitario"
-    source="Desarrollamos programas innovadores para que cada niño y joven descubra su potencial y fortalezca sus valores."
-    ctaLabel="Conoce todos los programas"
+    eyebrow={tr(lang, "Lo que hacemos", "What we do")}
+    headline={tr(lang, "Programas que combinan educación, arte y desarrollo comunitario", "Programs that combine education, art and community development")}
+    source={tr(lang, "Desarrollamos programas innovadores para que cada niño y joven descubra su potencial y fortalezca sus valores.", "We run innovative programs so every child and young person discovers their potential and strengthens their values.")}
+    ctaLabel={tr(lang, "Conoce todos los programas", "See all programs")}
     programs={FARECOH_PROGRAMS}
   />
 
@@ -106,21 +107,21 @@ const stats = [
        QUIÉNES SOMOS — Relato institucional + placa fotográfica
   ──────────────────────────────────────────────────────────────── -->
   <StitchAbout
-    eyebrow="Quiénes Somos"
-    headline="Creemos que el arte puede cambiar la realidad de Honduras"
+    eyebrow={tr(lang, "Quiénes Somos", "Who we are")}
+    headline={tr(lang, "Creemos que el arte puede cambiar la realidad de Honduras", "We believe art can change the reality of Honduras")}
     paragraphs={[
       FARECOH_CONTEXT.problem,
       FARECOH_NARRATIVE.about,
     ]}
     values={[
-      { title: "Formación integral", body: "Valores, disciplina y talento a través del arte.", icon: "school" },
-      { title: "Oportunidades", body: "Becas e instrumentos para jóvenes de escasos recursos.", icon: "infinity" },
-      { title: "Comunidad", body: "Integración familiar y participación ciudadana.", icon: "handshake" },
+      { title: tr(lang, "Formación integral", "Holistic education"), body: tr(lang, "Valores, disciplina y talento a través del arte.", "Values, discipline and talent through art."), icon: "school" },
+      { title: tr(lang, "Oportunidades", "Opportunities"), body: tr(lang, "Becas e instrumentos para jóvenes de escasos recursos.", "Scholarships and instruments for young people from low-income families."), icon: "infinity" },
+      { title: tr(lang, "Comunidad", "Community"), body: tr(lang, "Integración familiar y participación ciudadana.", "Family integration and civic participation."), icon: "handshake" },
     ]}
     image="/images/farecoh-hero-orchestra.webp"
-    imageAlt="Orquesta juvenil de FARECOH en ensayo con su director"
+    imageAlt={tr(lang, "Orquesta juvenil de FARECOH en ensayo con su director", "FARECOH youth orchestra rehearsing with its conductor")}
     quote={FARECOH_NARRATIVE.vision}
-    quoteAttribution="Visión institucional · FARECOH"
+    quoteAttribution={tr(lang, "Visión institucional · FARECOH", "Our vision · FARECOH")}
     ctaHref="/sobre-nosotros"
   />
 
@@ -128,9 +129,9 @@ const stats = [
        IMPACTO — Cifras y testimonio institucional
   ──────────────────────────────────────────────────────────────── -->
   <StitchImpact
-    eyebrow="Nuestro Impacto"
-    headline="Cada clase y cada concierto son una oportunidad de transformación"
-    source="Cada instrumento entregado, cada clase impartida y cada presentación artística representa una oportunidad de transformación."
+    eyebrow={tr(lang, "Nuestro Impacto", "Our impact")}
+    headline={tr(lang, "Cada clase y cada concierto son una oportunidad de transformación", "Every class and every concert is an opportunity for transformation")}
+    source={tr(lang, "Cada instrumento entregado, cada clase impartida y cada presentación artística representa una oportunidad de transformación.", "Every instrument delivered, every class taught and every artistic performance is an opportunity for transformation.")}
     stats={stats}
     quote={FARECOH_CONTEXT.quote}
     attribution="FARECOH"
@@ -140,9 +141,9 @@ const stats = [
        CARTELERA — Próximo concierto benéfico
   ──────────────────────────────────────────────────────────────── -->
   <StitchEvents
-    eyebrow="Nuestros conciertos"
-    headline="Un concierto puede durar unas horas. Su impacto, toda una vida."
-    source="Cada boleto, patrocinio y aporte financia becas, instrumentos y programas para la niñez y juventud hondureña."
+    eyebrow={tr(lang, "Nuestros conciertos", "Our concerts")}
+    headline={tr(lang, "Un concierto puede durar unas horas. Su impacto, toda una vida.", "A concert may last a few hours. Its impact, a lifetime.")}
+    source={tr(lang, "Cada boleto, patrocinio y aporte financia becas, instrumentos y programas para la niñez y juventud hondureña.", "Every ticket, sponsorship and contribution funds scholarships, instruments and programs for Honduran children and youth.")}
   />
 
   <!-- ───────────────────────────────────────────────────────────────
@@ -151,10 +152,10 @@ const stats = [
   <StitchPress />
 
   <StitchCta
-    headline="Únase a nuestra misión"
+    headline={tr(lang, "Únase a nuestra misión", "Join our mission")}
     body={FARECOH_WHY_SUPPORT.join}
     donateHref="/sobre-nosotros#apoyar"
-    volunteerHref="mailto:info@farecoh.org?subject=Quiero%20ser%20voluntario%20de%20FARECOH"
+    volunteerHref={tr(lang, "mailto:info@farecoh.org?subject=Quiero%20ser%20voluntario%20de%20FARECOH", "mailto:info@farecoh.org?subject=I%20want%20to%20volunteer%20with%20FARECOH")}
   />
 </InstitutionalLayout>
 

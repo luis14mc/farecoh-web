@@ -6,29 +6,36 @@ import Lightbox from "@/components/projects/Lightbox.astro";
 import PostCard from "@/components/projects/PostCard.astro";
 import { getPostBySlug, getProjectBySlug, listActivities, listMedia, listPosts } from "@/services/projects/repository";
 import { renderMarkdown, markdownToText } from "@/services/projects/markdown";
-import { POST_CATEGORY_LABELS } from "@/services/projects/validation";
-import { canPreview, formatLongDate, mediaUrl, projectPath, publishedDate } from "@/services/projects/public";
+import { postCategoryLabels } from "@/services/projects/validation";
+import { canPreview, formatLongDate, localizeActivity, localizePost, localizeProject, mediaCaption, mediaUrl, projectPath, publishedDate } from "@/services/projects/public";
 import { absoluteUrl } from "@/lib/seo";
+import { langFromLocals, pathFor, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
 
 const preview = await canPreview(Astro);
-const project = await getProjectBySlug(Astro.params.slug ?? "", { includeDrafts: preview });
-if (!project) return Astro.rewrite("/404");
-const post = await getPostBySlug(project.id, Astro.params.post ?? "", { includeDrafts: preview });
-if (!post) return Astro.rewrite("/404");
+const rawProject = await getProjectBySlug(Astro.params.slug ?? "", { includeDrafts: preview });
+if (!rawProject) return Astro.rewrite("/404");
+const project = localizeProject(rawProject, lang);
+const rawPost = await getPostBySlug(project.id, Astro.params.post ?? "", { includeDrafts: preview });
+if (!rawPost) return Astro.rewrite("/404");
+const post = localizePost(rawPost, lang);
+const POST_CATEGORY_LABELS = postCategoryLabels(lang);
 
 const [gallery, activities, others] = await Promise.all([
   listMedia(project.id, { postId: post.id, kind: "photo", publishedOnly: true }),
   post.activity_id ? listActivities(project.id) : Promise.resolve([]),
   listPosts(project.id, { limit: 4 }),
 ]);
-const activity = activities.find((a) => a.id === post.activity_id) ?? null;
-const related = others.filter((p) => p.id !== post.id).slice(0, 3);
+const found = activities.find((a) => a.id === post.activity_id);
+const activity = found ? localizeActivity(found, lang) : null;
+const related = others.filter((p) => p.id !== post.id).slice(0, 3).map((p) => localizePost(p, lang));
 const photos = gallery.filter((m) => m.id !== post.cover_media_id);
-const url = absoluteUrl(projectPath(project.slug, "noticias", post.slug));
+const url = absoluteUrl(pathFor(projectPath(project.slug, "noticias", post.slug), lang));
 const description = post.summary ?? markdownToText(post.body_md, 158);
 const cover = mediaUrl(post.cover_media_id);
-const date = publishedDate(post.published_at);
-const NETWORK_LABELS: Record<string, string> = { facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", x: "X", otro: "Publicación" };
+const date = publishedDate(post.published_at, lang);
+const NETWORK_LABELS: Record<string, string> = { facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", x: "X", otro: tr(lang, "Publicación", "Post") };
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -41,9 +48,10 @@ const jsonLd = {
   author: { "@type": "Organization", name: post.author },
   publisher: { "@id": absoluteUrl("/#organizacion") },
   mainEntityOfPage: url,
+  inLanguage: lang,
   articleSection: POST_CATEGORY_LABELS[post.category],
   contentLocation: post.municipality_name ? { "@type": "Place", name: `${post.municipality_name}, Honduras` } : undefined,
-  isPartOf: { "@type": "Project", name: project.title, url: absoluteUrl(projectPath(project.slug)) },
+  isPartOf: { "@type": "Project", name: project.title, url: absoluteUrl(pathFor(projectPath(project.slug), lang)) },
 };
 ---
 
@@ -56,9 +64,9 @@ const jsonLd = {
   ogType="article"
   noindex={post.status !== "published" || project.status !== "published"}
   breadcrumbs={[
-    { name: "Proyectos", path: "/proyectos" },
+    { name: tr(lang, "Proyectos", "Projects"), path: "/proyectos" },
     { name: project.title, path: projectPath(project.slug) },
-    { name: "Noticias", path: projectPath(project.slug, "noticias") },
+    { name: tr(lang, "Noticias", "News"), path: projectPath(project.slug, "noticias") },
     { name: post.title, path: projectPath(project.slug, "noticias", post.slug) },
   ]}
   jsonLd={jsonLd}
@@ -69,8 +77,11 @@ const jsonLd = {
         <p class="pj-article__meta">
           <a href={`${projectPath(project.slug, "noticias")}?categoria=${post.category}`}>{POST_CATEGORY_LABELS[post.category]}</a>
           {post.municipality_name && <span>{post.municipality_name}</span>}
-          {post.status === "draft" && <span class="pj-article__draft">Borrador</span>}
+          {post.status === "draft" && <span class="pj-article__draft">{tr(lang, "Borrador", "Draft")}</span>}
         </p>
+        {lang === "en" && !rawPost.body_md_en?.trim() && (
+          <p class="pj-article__lang-note" lang="en">This press release is currently available in Spanish only.</p>
+        )}
         <h1 class="pj-article__title">{post.title}</h1>
         {post.summary && <p class="pj-article__summary">{post.summary}</p>}
         <div class="pj-article__byline">
@@ -93,26 +104,26 @@ const jsonLd = {
         <aside class="pj-article__aside">
           {(activity || post.activity_date) && (
             <div class="pj-article__card">
-              <p class="pj-article__card-label">Actividad</p>
+              <p class="pj-article__card-label">{tr(lang, "Actividad", "Activity")}</p>
               {activity ? (
                 <>
                   <p class="pj-article__card-title">{activity.title ?? activity.municipality_name}</p>
-                  <p>{formatLongDate(activity.activity_date)}{activity.activity_time ? ` · ${activity.activity_time}` : ""}</p>
+                  <p>{formatLongDate(activity.activity_date, lang)}{activity.activity_time ? ` · ${activity.activity_time}` : ""}</p>
                   {activity.venue && <p>{activity.venue}, {activity.municipality_name}</p>}
                   {activity.group_name && <p>{activity.group_name}</p>}
                 </>
               ) : (
-                <p>{formatLongDate(post.activity_date!)}</p>
+                <p>{formatLongDate(post.activity_date!, lang)}</p>
               )}
-              <a class="pj-link" href={projectPath(project.slug, "agenda")}>Ver agenda</a>
+              <a class="pj-link" href={projectPath(project.slug, "agenda")}>{tr(lang, "Ver agenda", "See schedule")}</a>
             </div>
           )}
           {post.social_links.length > 0 && (
             <div class="pj-article__card">
-              <p class="pj-article__card-label">En redes sociales</p>
+              <p class="pj-article__card-label">{tr(lang, "En redes sociales", "On social media")}</p>
               <ul class="pj-article__social">
                 {post.social_links.map((link) => (
-                  <li><a href={link.url} target="_blank" rel="noopener noreferrer">{NETWORK_LABELS[link.network] ?? "Publicación"} ↗</a></li>
+                  <li><a href={link.url} target="_blank" rel="noopener noreferrer">{NETWORK_LABELS[link.network] ?? NETWORK_LABELS.otro} ↗</a></li>
                 ))}
               </ul>
             </div>
@@ -123,11 +134,11 @@ const jsonLd = {
 
       {photos.length > 0 && (
         <section class="pj-wrap pj-gallery" aria-labelledby="galeria">
-          <h2 id="galeria" class="pj-gallery__title">Galería <span>{photos.length} {photos.length === 1 ? "fotografía" : "fotografías"}</span></h2>
+          <h2 id="galeria" class="pj-gallery__title">{tr(lang, "Galería", "Gallery")} <span>{photos.length} {lang === "en" ? (photos.length === 1 ? "photo" : "photos") : (photos.length === 1 ? "fotografía" : "fotografías")}</span></h2>
           <div class="pj-gallery__grid">
             {photos.map((photo) => (
-              <a href={mediaUrl(photo.id)} data-lightbox="nota" data-caption={[photo.caption, photo.credit ? `Foto: ${photo.credit}` : null].filter(Boolean).join(" · ")}>
-                <img src={mediaUrl(photo.id, "thumb")} alt={photo.caption ?? `Fotografía de ${post.title}`} loading="lazy" decoding="async" width={photo.width} height={photo.height} />
+              <a href={mediaUrl(photo.id)} data-lightbox="nota" data-caption={[mediaCaption(photo, lang), photo.credit ? `${tr(lang, "Foto", "Photo")}: ${photo.credit}` : null].filter(Boolean).join(" · ")}>
+                <img src={mediaUrl(photo.id, "thumb")} alt={mediaCaption(photo, lang) ?? tr(lang, `Fotografía de ${post.title}`, `Photo from ${post.title}`)} loading="lazy" decoding="async" width={photo.width} height={photo.height} />
               </a>
             ))}
           </div>
@@ -139,8 +150,8 @@ const jsonLd = {
       <section class="pj-section pj-section--soft">
         <div class="pj-wrap">
           <div class="pj-head">
-            <h2 class="pj-h2" style="margin:0">Más noticias</h2>
-            <a class="pj-link" href={projectPath(project.slug, "noticias")}>Todas las noticias</a>
+            <h2 class="pj-h2" style="margin:0">{tr(lang, "Más noticias", "More news")}</h2>
+            <a class="pj-link" href={projectPath(project.slug, "noticias")}>{tr(lang, "Todas las noticias", "All news")}</a>
           </div>
           <div class="pj-related">{related.map((p) => <PostCard post={p} projectSlug={project.slug} />)}</div>
         </div>
@@ -182,4 +193,5 @@ const jsonLd = {
   .pj-gallery__grid img { width: 100%; height: 100%; object-fit: cover; transition: transform 400ms ease; }
   .pj-gallery__grid a:hover img { transform: scale(1.04); }
   .pj-related { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  .pj-article__lang-note { margin: 0 0 1rem; padding: 0.6rem 0.9rem; border-left: 3px solid #c9ad60; background: #faf6ea; font-size: 0.9rem; color: #5b4a17; }
 </style>

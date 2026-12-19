@@ -3,19 +3,23 @@
  * Footer único del sitio: siempre oscuro, compacto, con ondas sonoras
  * y un pentagrama sutil como fondo musical.
  */
-import { FARECOH_CONTACT } from "@/data/farecoh";
+import { getFarecoh } from "@/data/content";
+import { langFromLocals, tr } from "@/i18n";
 import { site } from "@/data/site";
 import FarecohLogo from "@/components/layout/FarecohLogo.astro";
+
+const lang = langFromLocals(Astro.locals);
+const { FARECOH_CONTACT } = getFarecoh(lang);
 
 const year = new Date().getFullYear();
 
 const links = [
-  { href: "/sobre-nosotros", label: "Nosotros" },
-  { href: "/programas", label: "Programas" },
-  { href: "/junta-directiva", label: "Junta" },
-  { href: "/alianzas", label: "Alianzas" },
-  { href: "/eventos", label: "Eventos" },
-  { href: "/proyectos/navidad-de-paz-arte-y-esperanza", label: "Navidad de Paz" },
+  { href: "/sobre-nosotros", label: tr(lang, "Nosotros", "About us") },
+  { href: "/programas", label: tr(lang, "Programas", "Programs") },
+  { href: "/junta-directiva", label: tr(lang, "Junta", "Board") },
+  { href: "/alianzas", label: tr(lang, "Alianzas", "Partnerships") },
+  { href: "/eventos", label: tr(lang, "Eventos", "Events") },
+  { href: "/proyectos/navidad-de-paz-arte-y-esperanza", label: tr(lang, "Navidad de Paz", "Christmas of Peace") },
 ];
 
 // Barras del ecualizador: alturas fijas, animación desfasada vía CSS
@@ -56,15 +60,15 @@ const bars = [0.35, 0.6, 0.9, 0.5, 0.75, 0.4, 0.65, 0.3];
 
   <div class="site-footer__inner">
     <div class="site-footer__brand">
-      <a href="/" aria-label="Inicio FARECOH" class="site-footer__logo">
+      <a href="/" aria-label={tr(lang, "Inicio FARECOH", "FARECOH home")} class="site-footer__logo">
         <FarecohLogo variant="horizontal" theme="white" size="footer" />
       </a>
       <p id="site-footer-title" class="site-footer__tag">
-        Construyendo oportunidades para la niñez y juventud de Honduras.
+        {tr(lang, "Construyendo oportunidades para la niñez y juventud de Honduras.", "Building opportunities for the children and youth of Honduras.")}
       </p>
     </div>
 
-    <nav class="site-footer__nav" aria-label="Enlaces del pie de página">
+    <nav class="site-footer__nav" aria-label={tr(lang, "Enlaces del pie de página", "Footer links")}>
       {links.map((l) => <a href={l.href}>{l.label}</a>)}
     </nav>
 
@@ -79,7 +83,7 @@ const bars = [0.35, 0.6, 0.9, 0.5, 0.75, 0.4, 0.65, 0.3];
     <span class="site-footer__eq" aria-hidden="true">
       {bars.map((h, i) => <i style={`--h:${h};--d:${i * 0.13}s`} />)}
     </span>
-    <a href="/admin/login" class="site-footer__staff-link">Acceso staff</a>
+    <a href="/admin/login" class="site-footer__staff-link">{tr(lang, "Acceso staff", "Staff login")}</a>
   </div>
 </footer>
 

@@ -1,29 +1,33 @@
 ---
+import { langFromLocals, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
+
 const pillars = [
   {
-    title: "Arte",
-    subtitle: "música, coros, orquestas y artes",
+    title: tr(lang, "Arte", "Art"),
+    subtitle: tr(lang, "música, coros, orquestas y artes", "music, choirs, orchestras and the arts"),
     icon: "music",
   },
   {
-    title: "Educación",
-    subtitle: "formación integral de la niñez y juventud",
+    title: tr(lang, "Educación", "Education"),
+    subtitle: tr(lang, "formación integral de la niñez y juventud", "holistic education for children and youth"),
     icon: "people",
   },
   {
-    title: "Cultura",
-    subtitle: "identidad y cultura de paz",
+    title: tr(lang, "Cultura", "Culture"),
+    subtitle: tr(lang, "identidad y cultura de paz", "identity and a culture of peace"),
     icon: "plant",
   },
   {
-    title: "Transformación social",
-    subtitle: "comunidades más seguras e inclusivas",
+    title: tr(lang, "Transformación social", "Social transformation"),
+    subtitle: tr(lang, "comunidades más seguras e inclusivas", "safer, more inclusive communities"),
     icon: "heart",
   },
 ] as const;
 ---
 
-<section class="fc-pillars" aria-label="Pilares de la fundación">
+<section class="fc-pillars" aria-label={tr(lang, "Pilares de la fundación", "Foundation pillars")}>
   <div class="fc-pillars__inner">
     {
       pillars.map((pillar) => (

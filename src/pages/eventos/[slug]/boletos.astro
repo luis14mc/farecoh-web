@@ -1,55 +1,64 @@
 ---
 import InstitutionalLayout from "@/layouts/InstitutionalLayout.astro";
 import EventsHero from "@/components/events-public/EventsHero.astro";
-import { eventDateLabel, getPublicEvent, salesAreOpen } from "@/services/public-events";
+import { eventDateLabel, getPublicEvent, salesAreOpen, localizeEvent } from "@/services/public-events";
 import { formatSiteCurrency } from "@/lib/locale";
+import { langFromLocals, pick, tr } from "@/i18n";
 
-const event = await getPublicEvent(Astro.params.slug ?? "");
-if (!event || !salesAreOpen(event)) return Astro.rewrite("/404");
+const lang = langFromLocals(Astro.locals);
+
+const rawEvent = await getPublicEvent(Astro.params.slug ?? "");
+if (!rawEvent || !salesAreOpen(rawEvent)) return Astro.rewrite("/404");
+const event = localizeEvent(rawEvent, lang);
+const dateLabel = eventDateLabel(event.event_date, lang);
 ---
-<InstitutionalLayout title={`Reservar boletos: ${event.title} | FARECOH`} description={`Reserva tus boletos para ${event.title} (${eventDateLabel(event.event_date)}). Tu entrada apoya la formación artística de la niñez hondureña.`} noindex>
-  <EventsHero eyebrow="Reserva de boletos" title={event.title}
-    lead={`${eventDateLabel(event.event_date)} · ${event.event_time} · ${event.location}`}>
+<InstitutionalLayout
+  title={tr(lang, `Reservar boletos: ${event.title} | FARECOH`, `Book tickets: ${event.title} | FARECOH`)}
+  description={tr(lang, `Reserva tus boletos para ${event.title} (${dateLabel}). Tu entrada apoya la formación artística de la niñez hondureña.`, `Book your tickets for ${event.title} (${dateLabel}). Your ticket supports arts education for Honduran children.`)}
+  noindex
+>
+  <EventsHero eyebrow={tr(lang, "Reserva de boletos", "Ticket booking")} title={event.title}
+    lead={`${dateLabel} · ${event.event_time} · ${event.location}`}>
     <a slot="before" href={`/eventos/${event.slug}`} class="tk-back">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
-      Volver al evento
+      {tr(lang, "Volver al evento", "Back to the event")}
     </a>
   </EventsHero>
 
   <section class="tk">
     <div class="tk__inner">
-      <form id="event-reservation" data-slug={event.slug} data-price={event.ticket_price} class="tk-form">
-        <h2>Tus datos</h2>
-        <label class="tk-field">Nombre completo
+      <form id="event-reservation" data-slug={event.slug} data-price={event.ticket_price} data-lang={lang} class="tk-form">
+        <h2>{tr(lang, "Tus datos", "Your details")}</h2>
+        <label class="tk-field">{tr(lang, "Nombre completo", "Full name")}
           <input name="fullName" autocomplete="name" required />
         </label>
         <div class="tk-row">
-          <label class="tk-field">Teléfono
+          <label class="tk-field">{tr(lang, "Teléfono", "Phone")}
             <input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="9999-9999" required />
           </label>
-          <label class="tk-field">Correo electrónico <small>(opcional)</small>
+          <label class="tk-field">{tr(lang, "Correo electrónico", "Email")} <small>{tr(lang, "(opcional)", "(optional)")}</small>
             <input name="email" type="email" autocomplete="email" />
           </label>
         </div>
-        <label class="tk-field tk-field--qty">Cantidad de boletos
+        <label class="tk-field tk-field--qty">{tr(lang, "Cantidad de boletos", "Number of tickets")}
           <input name="quantity" type="number" min="1" max="10" value="1" required />
         </label>
         <div class="tk-total">
-          <span>Total estimado</span>
+          <span>{tr(lang, "Total estimado", "Estimated total")}</span>
           <strong data-total>{formatSiteCurrency(event.ticket_price)}</strong>
         </div>
-        <button class="tk-submit" type="submit">Reservar boletos</button>
+        <button class="tk-submit" type="submit">{tr(lang, "Reservar boletos", "Book tickets")}</button>
         <p class="tk-status" role="status" aria-live="polite"></p>
       </form>
 
       <aside class="tk-info">
-        <h3>¿Cómo funciona?</h3>
+        <h3>{tr(lang, "¿Cómo funciona?", "How does it work?")}</h3>
         <ol>
-          <li><strong>Reserva</strong> tus boletos con este formulario.</li>
-          <li><strong>Te contactamos</strong> por teléfono o WhatsApp para confirmar el pago.</li>
-          <li><strong>Recibe</strong> tus boletos digitales con código QR.</li>
+          <li>{lang === "en" ? <><strong>Book</strong> your tickets with this form.</> : <><strong>Reserva</strong> tus boletos con este formulario.</>}</li>
+          <li>{lang === "en" ? <><strong>We contact you</strong> by phone or WhatsApp to confirm payment.</> : <><strong>Te contactamos</strong> por teléfono o WhatsApp para confirmar el pago.</>}</li>
+          <li>{lang === "en" ? <><strong>Receive</strong> your digital tickets with a QR code.</> : <><strong>Recibe</strong> tus boletos digitales con código QR.</>}</li>
         </ol>
-        <p>Máximo 10 boletos por reserva. ¿Dudas? <a href="mailto:info@farecoh.org">info@farecoh.org</a></p>
+        <p>{tr(lang, "Máximo 10 boletos por reserva. ¿Dudas?", "Up to 10 tickets per booking. Questions?")} <a href="mailto:info@farecoh.org">info@farecoh.org</a></p>
       </aside>
     </div>
   </section>
@@ -99,7 +108,7 @@ if (!event || !salesAreOpen(event)) return Astro.rewrite("/404");
 <script>
   const form = document.querySelector<HTMLFormElement>("#event-reservation");
   const totalNode = form?.querySelector<HTMLElement>("[data-total]");
-  const money = new Intl.NumberFormat("es-HN", { style: "currency", currency: "HNL", maximumFractionDigits: 0 });
+  const money = new Intl.NumberFormat(form?.dataset.lang === "en" ? "en-US" : "es-HN", { style: "currency", currency: "HNL", maximumFractionDigits: 0 });
   function updateTotal() {
     if (!form || !totalNode) return;
     const qty = Math.min(10, Math.max(1, Number(new FormData(form).get("quantity")) || 1));
@@ -112,7 +121,8 @@ if (!event || !salesAreOpen(event)) return Astro.rewrite("/404");
     const button = form.querySelector("button")!;
     button.disabled = true;
     status.dataset.tone = "";
-    status.textContent = "Enviando reserva…";
+    const en = form.dataset.lang === "en";
+    status.textContent = en ? "Sending booking…" : "Enviando reserva…";
     try {
       const data = Object.fromEntries(new FormData(form));
       const response = await fetch("/api/tickets/reserve", {
@@ -123,12 +133,16 @@ if (!event || !salesAreOpen(event)) return Astro.rewrite("/404");
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       status.dataset.tone = "ok";
-      status.textContent = `¡Reserva registrada! Tus códigos son ${result.ticketCodes.join(", ")}. Te contactaremos para confirmar el pago.`;
+      status.textContent = en
+        ? `Booking received! Your codes are ${result.ticketCodes.join(", ")}. We will contact you to confirm payment.`
+        : `¡Reserva registrada! Tus códigos son ${result.ticketCodes.join(", ")}. Te contactaremos para confirmar el pago.`;
       form.reset();
       updateTotal();
     } catch (error) {
       status.dataset.tone = "error";
-      status.textContent = error instanceof Error ? error.message : "No se pudo registrar la reserva.";
+      status.textContent = en
+        ? "We could not register your booking. Please check your details and try again."
+        : error instanceof Error ? error.message : "No se pudo registrar la reserva.";
     } finally {
       button.disabled = false;
     }

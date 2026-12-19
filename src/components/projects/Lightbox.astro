@@ -1,15 +1,19 @@
 ---
+import { langFromLocals, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
+
 /** Visor a pantalla completa para enlaces con data-lightbox="grupo". Teclado: ← → Esc. */
 ---
 
-<dialog class="pj-lightbox" aria-label="Visor de fotografías">
+<dialog class="pj-lightbox" aria-label={tr(lang, "Visor de fotografías", "Photo viewer")}>
   <figure>
     <img alt="" />
     <figcaption></figcaption>
   </figure>
-  <button type="button" class="pj-lightbox__close" aria-label="Cerrar">×</button>
-  <button type="button" class="pj-lightbox__nav pj-lightbox__prev" aria-label="Foto anterior">‹</button>
-  <button type="button" class="pj-lightbox__nav pj-lightbox__next" aria-label="Foto siguiente">›</button>
+  <button type="button" class="pj-lightbox__close" aria-label={tr(lang, "Cerrar", "Close")}>×</button>
+  <button type="button" class="pj-lightbox__nav pj-lightbox__prev" aria-label={tr(lang, "Foto anterior", "Previous photo")}>‹</button>
+  <button type="button" class="pj-lightbox__nav pj-lightbox__next" aria-label={tr(lang, "Foto siguiente", "Next photo")}>›</button>
   <span class="pj-lightbox__count" aria-live="polite"></span>
 </dialog>
 

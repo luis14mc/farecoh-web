@@ -1,5 +1,6 @@
 ---
 import { absoluteUrl, canonicalFromPath, ROBOTS_INDEX, ROBOTS_NOINDEX } from "@/lib/seo";
+import { langFromLocals, pathFor } from "@/i18n";
 import {
   breadcrumbJsonLd,
   organizationJsonLd,
@@ -34,7 +35,14 @@ const {
   breadcrumbs,
 } = Astro.props;
 
-const canonical = canonicalPath ? canonicalFromPath(canonicalPath) : canonicalFromPath(Astro.url.pathname);
+const lang = langFromLocals(Astro.locals);
+const basePath = canonicalPath ?? Astro.locals.basePath ?? Astro.url.pathname;
+const canonical = canonicalFromPath(pathFor(basePath, lang));
+const alternates = [
+  { hreflang: "es", href: canonicalFromPath(pathFor(basePath, "es")) },
+  { hreflang: "en", href: canonicalFromPath(pathFor(basePath, "en")) },
+  { hreflang: "x-default", href: canonicalFromPath(pathFor(basePath, "es")) },
+];
 const ogImage = image.startsWith("http") ? image : absoluteUrl(image);
 const robots = noindex ? ROBOTS_NOINDEX : ROBOTS_INDEX;
 const isDefaultImage = image === SEO_DEFAULT_IMAGE;
@@ -43,9 +51,11 @@ const pageBlocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 const jsonLdBlocks = noindex
   ? pageBlocks
   : [
-      organizationJsonLd(),
-      webSiteJsonLd(),
-      ...(breadcrumbs?.length ? [breadcrumbJsonLd(breadcrumbs)] : []),
+      organizationJsonLd(lang),
+      webSiteJsonLd(lang),
+      ...(breadcrumbs?.length
+        ? [breadcrumbJsonLd(breadcrumbs.map((b) => ({ ...b, path: pathFor(b.path, lang) })), lang)]
+        : []),
       ...pageBlocks,
     ];
 ---
@@ -53,8 +63,10 @@ const jsonLdBlocks = noindex
 <meta name="description" content={description} />
 <meta name="robots" content={robots} />
 {!noindex && <link rel="canonical" href={canonical} />}
+{!noindex && alternates.map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.href} data-keep-href />)}
 
-<meta property="og:locale" content="es_LA" />
+<meta property="og:locale" content={lang === "en" ? "en_US" : "es_LA"} />
+<meta property="og:locale:alternate" content={lang === "en" ? "es_LA" : "en_US"} />
 <meta property="og:site_name" content="FARECOH" />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />

@@ -3,16 +3,21 @@ import InstitutionalLayout from "@/layouts/InstitutionalLayout.astro";
 import ProjectShell from "@/components/projects/ProjectShell.astro";
 import PostCard from "@/components/projects/PostCard.astro";
 import { getProjectBySlug, listPosts } from "@/services/projects/repository";
-import { POST_CATEGORIES, POST_CATEGORY_LABELS, type PostCategory } from "@/services/projects/validation";
-import { canPreview, projectPath } from "@/services/projects/public";
+import { POST_CATEGORIES, postCategoryLabels, type PostCategory } from "@/services/projects/validation";
+import { canPreview, localizePost, localizeProject, projectPath } from "@/services/projects/public";
+import { langFromLocals, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
 
 const preview = await canPreview(Astro);
-const project = await getProjectBySlug(Astro.params.slug ?? "", { includeDrafts: preview });
-if (!project) return Astro.rewrite("/404");
+const rawProject = await getProjectBySlug(Astro.params.slug ?? "", { includeDrafts: preview });
+if (!rawProject) return Astro.rewrite("/404");
+const project = localizeProject(rawProject, lang);
 
 const requested = Astro.url.searchParams.get("categoria");
 const category = POST_CATEGORIES.includes(requested as PostCategory) ? (requested as PostCategory) : null;
-const posts = await listPosts(project.id, { includeDrafts: preview, category });
+const posts = (await listPosts(project.id, { includeDrafts: preview, category })).map((p) => localizePost(p, lang));
+const POST_CATEGORY_LABELS = postCategoryLabels(lang);
 const base = projectPath(project.slug, "noticias");
 const qs = (cat: string | null) => {
   const params = new URLSearchParams();
@@ -24,20 +29,20 @@ const qs = (cat: string | null) => {
 ---
 
 <InstitutionalLayout
-  title={`${category ? POST_CATEGORY_LABELS[category] : "Noticias"} · ${project.title} | FARECOH`}
-  description={`Notas de prensa, cobertura de presentaciones y comunicados de ${project.title}, proyecto de FARECOH.`}
+  title={`${category ? POST_CATEGORY_LABELS[category] : tr(lang, "Noticias", "News")} · ${project.title} | FARECOH`}
+  description={tr(lang, `Notas de prensa, cobertura de presentaciones y comunicados de ${project.title}, proyecto de FARECOH.`, `Press releases, performance coverage and statements from ${project.title}, a FARECOH project.`)}
   canonicalPath={category ? `${base}?categoria=${category}` : base}
   noindex={project.status !== "published"}
-  breadcrumbs={[{ name: "Proyectos", path: "/proyectos" }, { name: project.title, path: projectPath(project.slug) }, { name: "Noticias", path: base }]}
+  breadcrumbs={[{ name: tr(lang, "Proyectos", "Projects"), path: "/proyectos" }, { name: project.title, path: projectPath(project.slug) }, { name: tr(lang, "Noticias", "News"), path: base }]}
 >
   <ProjectShell slug={project.slug} title={project.title} active="news" preview={preview}>
     <header class="pj-section pj-pagehead">
       <div class="pj-wrap">
-        <p class="pj-eyebrow">Sala de prensa</p>
-        <h1 class="pj-h2 pj-pagehead__title">Noticias y actividades</h1>
-        <p class="pj-lead">Cobertura de cada presentación, comunicados y notas sobre el impacto cultural de {project.title}.</p>
-        <nav class="pj-filter" aria-label="Filtrar por categoría">
-          <a href={qs(null)} aria-current={!category ? "page" : undefined}>Todas</a>
+        <p class="pj-eyebrow">{tr(lang, "Sala de prensa", "Press room")}</p>
+        <h1 class="pj-h2 pj-pagehead__title">{tr(lang, "Noticias y actividades", "News and activities")}</h1>
+        <p class="pj-lead">{tr(lang, `Cobertura de cada presentación, comunicados y notas sobre el impacto cultural de ${project.title}.`, `Coverage of each performance, statements and stories about the cultural impact of ${project.title}.`)}</p>
+        <nav class="pj-filter" aria-label={tr(lang, "Filtrar por categoría", "Filter by category")}>
+          <a href={qs(null)} aria-current={!category ? "page" : undefined}>{tr(lang, "Todas", "All")}</a>
           {POST_CATEGORIES.map((cat) => <a href={qs(cat)} aria-current={category === cat ? "page" : undefined}>{POST_CATEGORY_LABELS[cat]}</a>)}
         </nav>
       </div>
@@ -49,8 +54,8 @@ const qs = (cat: string | null) => {
           <div class="pj-news">{posts.map((post, index) => <PostCard post={post} projectSlug={project.slug} featured={index === 0 && !category} preview={preview} />)}</div>
         ) : (
           <div class="pj-empty">
-            <strong>{category ? "Aún no hay publicaciones en esta categoría." : "Pronto publicaremos las primeras notas."}</strong>
-            {category && <a class="pj-link" href={qs(null)}>Ver todas las noticias</a>}
+            <strong>{category ? tr(lang, "Aún no hay publicaciones en esta categoría.", "There are no posts in this category yet.") : tr(lang, "Pronto publicaremos las primeras notas.", "We will publish the first press releases soon.")}</strong>
+            {category && <a class="pj-link" href={qs(null)}>{tr(lang, "Ver todas las noticias", "See all news")}</a>}
           </div>
         )}
       </div>
