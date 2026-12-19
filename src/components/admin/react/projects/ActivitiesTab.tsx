@@ -17,7 +17,7 @@ const STATUS_STYLE: Record<string, string> = {
   pending: "bg-orange-50 text-orange-800 ring-orange-200",
 };
 
-type Form = Omit<Activity, "id" | "project_id" | "municipality_name" | "municipality_slug" | "department" | "group_name"> & { id: string | null };
+type Form = Omit<Activity, "id" | "project_id" | "municipality_name" | "municipality_slug" | "department" | "group_name" | "group_name_en"> & { id: string | null };
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Tegucigalpa" }).format(new Date());
 
@@ -42,6 +42,7 @@ export function ActivitiesTab({ project, activities, setActivities, municipaliti
     setForm(activity ? { ...activity } : {
       id: null, municipality_id: municipalities[0]?.id ?? "", group_id: null, title: null, activity_date: "", activity_time: null,
       venue: null, maps_url: null, status: "scheduled", notes: null, invitation_media_id: null, attendees: null, artists: null, published: true,
+      title_en: null, notes_en: null,
     });
   };
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => (f ? { ...f, [key]: value } : f));
@@ -160,6 +161,9 @@ export function ActivitiesTab({ project, activities, setActivities, municipaliti
                 <Field label="Lugar" className="sm:col-span-2"><input className={inputClass} value={form.venue ?? ""} onChange={(e) => set("venue", e.target.value || null)} placeholder="Plaza central, iglesia, kiosco…" /></Field>
                 <Field label="Título especial" hint="Opcional, p. ej. «Inauguración Villa Navideña»." className="sm:col-span-2">
                   <input className={inputClass} value={form.title ?? ""} onChange={(e) => set("title", e.target.value || null)} />
+                </Field>
+                <Field label="Título especial en inglés" hint="Se muestra en farecoh.org/en. Vacío = se usa el español." className="sm:col-span-2">
+                  <input lang="en" className={inputClass} value={form.title_en ?? ""} onChange={(e) => set("title_en", e.target.value || null)} />
                 </Field>
                 <Field label="Ubicación en Google Maps" hint="Enlace https://maps.app.goo.gl/… (opcional)." className="sm:col-span-2">
                   <input className={inputClass} value={form.maps_url ?? ""} onChange={(e) => set("maps_url", e.target.value || null)} placeholder="https://" />

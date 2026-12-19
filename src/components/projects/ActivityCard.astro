@@ -2,6 +2,9 @@
 import type { Activity } from "@/services/projects/repository";
 import { publicActivityState } from "@/services/projects/validation";
 import { dayOf, formatLongDate, mediaUrl, monthOf, projectPath } from "@/services/projects/public";
+import { langFromLocals, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
 
 interface Props {
   readonly activity: Activity;
@@ -10,36 +13,39 @@ interface Props {
   readonly compact?: boolean;
 }
 const { activity, today, compact = false } = Astro.props;
-const state = publicActivityState(activity.status, activity.activity_date, today);
+const state = publicActivityState(activity.status, activity.activity_date, today, lang);
 const invitation = mediaUrl(activity.invitation_media_id);
 const invitationThumb = mediaUrl(activity.invitation_media_id, "thumb");
-const heading = activity.title ?? activity.municipality_name;
+const title = activity.title ? pick(lang, activity.title, activity.title_en) : null;
+const heading = title ?? activity.municipality_name;
+const groupName = activity.group_name ? pick(lang, activity.group_name, activity.group_name_en) : null;
+const tbc = tr(lang, "Por confirmar", "To be confirmed");
 ---
 
 <article class:list={["pj-act", { "pj-act--compact": compact, "pj-act--muted": state.key === "cancelled" }]}>
   <div class="pj-act__date" aria-hidden="true">
     <span>{dayOf(activity.activity_date)}</span>
-    <small>{monthOf(activity.activity_date)}</small>
+    <small>{monthOf(activity.activity_date, lang)}</small>
   </div>
   <div class="pj-act__body">
     <div class="pj-act__top">
       <span class={`pj-badge pj-badge--${state.key}`}>{state.label}</span>
-      {activity.group_name && <span class="pj-act__group">{activity.group_name}</span>}
+      {groupName && <span class="pj-act__group">{groupName}</span>}
     </div>
     <h3 class="pj-act__title">
       {heading}
-      {activity.title && <span class="pj-act__muni">{activity.municipality_name}</span>}
+      {title && <span class="pj-act__muni">{activity.municipality_name}</span>}
     </h3>
     <dl class="pj-act__meta">
-      <div><dt>Fecha</dt><dd>{formatLongDate(activity.activity_date)}</dd></div>
-      <div><dt>Hora</dt><dd>{activity.activity_time ?? "Por confirmar"}</dd></div>
-      <div><dt>Lugar</dt><dd>{activity.venue ?? "Por confirmar"}{activity.department ? `, ${activity.department}` : ""}</dd></div>
+      <div><dt>{tr(lang, "Fecha", "Date")}</dt><dd>{formatLongDate(activity.activity_date, lang)}</dd></div>
+      <div><dt>{tr(lang, "Hora", "Time")}</dt><dd>{activity.activity_time ?? tbc}</dd></div>
+      <div><dt>{tr(lang, "Lugar", "Venue")}</dt><dd>{activity.venue ?? tbc}{activity.department ? `, ${activity.department}` : ""}</dd></div>
     </dl>
     {(activity.maps_url || invitation) && (
       <div class="pj-act__actions">
         {activity.maps_url && (
           <a href={activity.maps_url} target="_blank" rel="noopener noreferrer" class="pj-link">
-            Ver en Google Maps
+            {tr(lang, "Ver en Google Maps", "View on Google Maps")}
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
           </a>
         )}
@@ -47,9 +53,9 @@ const heading = activity.title ?? activity.municipality_name;
     )}
   </div>
   {invitation && !compact && (
-    <a class="pj-act__invite" href={invitation} data-lightbox="agenda" data-caption={`Invitación oficial · ${activity.municipality_name}`}>
-      <img src={invitationThumb} alt={`Invitación oficial: ${heading}, ${formatLongDate(activity.activity_date)}`} loading="lazy" decoding="async" width="160" height="200" />
-      <span>Ver invitación</span>
+    <a class="pj-act__invite" href={invitation} data-lightbox="agenda" data-caption={`${tr(lang, "Invitación oficial", "Official invitation")} · ${activity.municipality_name}`}>
+      <img src={invitationThumb} alt={`${tr(lang, "Invitación oficial", "Official invitation")}: ${heading}, ${formatLongDate(activity.activity_date, lang)}`} loading="lazy" decoding="async" width="160" height="200" />
+      <span>{tr(lang, "Ver invitación", "View invitation")}</span>
     </a>
   )}
 </article>

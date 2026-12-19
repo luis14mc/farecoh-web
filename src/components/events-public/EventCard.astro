@@ -1,18 +1,22 @@
 ---
 import type { ManagedEvent } from "@/services/events";
-import { eventDateLabel, salesAreOpen } from "@/services/public-events";
+import { eventDateLabel, salesAreOpen, localizeEvent } from "@/services/public-events";
 import { formatSiteCurrency } from "@/lib/locale";
+import { DATE_LOCALE, langFromLocals, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
 
 interface Props {
   readonly event: ManagedEvent;
   readonly past?: boolean;
 }
 
-const { event, past = false } = Astro.props;
+const { event: rawEvent, past = false } = Astro.props;
+const event = localizeEvent(rawEvent, lang);
 const href = `/eventos/${event.slug}`;
 const image = event.image_url ?? (event.slug === "pink-floyd" ? "/images/evento/hero.webp" : "/images/farecoh-hero-orchestra.webp");
 const day = event.event_date.slice(8);
-const month = new Intl.DateTimeFormat("es-HN", { month: "short", timeZone: "UTC" })
+const month = new Intl.DateTimeFormat(DATE_LOCALE[lang], { month: "short", timeZone: "UTC" })
   .format(new Date(event.event_date)).replace(".", "").toUpperCase();
 const open = !past && salesAreOpen(event);
 ---
@@ -24,8 +28,8 @@ const open = !past && salesAreOpen(event);
       <strong>{day}</strong>
       <small>{month}</small>
     </span>
-    {open && <span class="ev-card__badge">Boletería abierta</span>}
-    {past && <span class="ev-card__badge ev-card__badge--muted">Finalizado</span>}
+    {open && <span class="ev-card__badge">{tr(lang, "Boletería abierta", "Tickets available")}</span>}
+    {past && <span class="ev-card__badge ev-card__badge--muted">{tr(lang, "Finalizado", "Past event")}</span>}
   </a>
   <div class="ev-card__body">
     <h3 class="ev-card__title"><a href={href}>{event.title}</a></h3>
@@ -33,7 +37,7 @@ const open = !past && salesAreOpen(event);
     <ul class="ev-card__meta">
       <li>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M8 3v4M16 3v4M3 11h18" /></svg>
-        {eventDateLabel(event.event_date)} · {event.event_time}
+        {eventDateLabel(event.event_date, lang)} · {event.event_time}
       </li>
       <li>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
@@ -41,9 +45,9 @@ const open = !past && salesAreOpen(event);
       </li>
     </ul>
     <div class="ev-card__foot">
-      <span class="ev-card__price">{event.ticket_price > 0 ? formatSiteCurrency(event.ticket_price) : "Entrada libre"}</span>
+      <span class="ev-card__price">{event.ticket_price > 0 ? formatSiteCurrency(event.ticket_price) : tr(lang, "Entrada libre", "Free entry")}</span>
       <a href={open ? `${href}/boletos` : href} class:list={["ev-card__cta", { "ev-card__cta--ghost": !open }]}>
-        {open ? "Reservar" : "Ver detalles"}
+        {open ? tr(lang, "Reservar", "Book") : tr(lang, "Ver detalles", "View details")}
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
       </a>
     </div>

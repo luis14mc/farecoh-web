@@ -1,17 +1,21 @@
 ---
 import InstitutionalLayout from "@/layouts/InstitutionalLayout.astro";
 import EventsHero from "@/components/events-public/EventsHero.astro";
-import { seoPages } from "@/data/seo";
+import { getSeoPages } from "@/data/seo";
+import { langFromLocals, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
 
 Astro.response.status = 404;
+const seo = getSeoPages(lang).notFound;
 ---
 
-<InstitutionalLayout title={seoPages.notFound.title} description={seoPages.notFound.description} noindex>
-  <EventsHero eyebrow="Error 404" title="Esta página no existe" lead="Puede que el enlace haya cambiado o que el evento ya no esté publicado.">
+<InstitutionalLayout title={seo.title} description={seo.description} noindex>
+  <EventsHero eyebrow="Error 404" title={tr(lang, "Esta página no existe", "This page does not exist")} lead={tr(lang, "Puede que el enlace haya cambiado o que el evento ya no esté publicado.", "The link may have changed or the event may no longer be published.")}>
     <div class="nf-actions">
-      <a href="/" class="nf-btn">Ir al inicio</a>
-      <a href="/eventos" class="nf-btn nf-btn--ghost">Ver eventos</a>
-      <a href="/programas" class="nf-btn nf-btn--ghost">Programas</a>
+      <a href="/" class="nf-btn">{tr(lang, "Ir al inicio", "Go home")}</a>
+      <a href="/eventos" class="nf-btn nf-btn--ghost">{tr(lang, "Ver eventos", "See events")}</a>
+      <a href="/programas" class="nf-btn nf-btn--ghost">{tr(lang, "Programas", "Programs")}</a>
     </div>
   </EventsHero>
 </InstitutionalLayout>

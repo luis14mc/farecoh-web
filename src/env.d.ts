@@ -6,6 +6,10 @@ import type { UserProfile } from "@/lib/auth";
 declare namespace App {
   interface Locals {
     staffProfile?: UserProfile;
+    /** Idioma del sitio público (lo fija el middleware según el prefijo /en). */
+    lang?: "es" | "en";
+    /** Ruta sin prefijo de idioma (para el switch y hreflang). */
+    basePath?: string;
   }
 }
 

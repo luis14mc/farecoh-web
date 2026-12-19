@@ -2,11 +2,14 @@
 /** Portada: últimas notas de prensa de los proyectos. Se oculta si no hay notas publicadas. */
 import { listLatestPublishedPosts } from "@/services/projects/repository";
 import { markdownToText } from "@/services/projects/markdown";
-import { POST_CATEGORY_LABELS } from "@/services/projects/validation";
+import { postCategoryLabels } from "@/services/projects/validation";
+import { DATE_LOCALE, langFromLocals, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
 
 const posts = await listLatestPublishedPosts(3).catch(() => []);
 const date = (value: string | null) =>
-  value ? new Intl.DateTimeFormat("es-HN", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Tegucigalpa" }).format(new Date(value)) : "";
+  value ? new Intl.DateTimeFormat(DATE_LOCALE[lang], { day: "numeric", month: "long", year: "numeric", timeZone: "America/Tegucigalpa" }).format(new Date(value)) : "";
 const newsHref = posts[0] ? `/proyectos/${posts[0].project_slug}/noticias` : "/proyectos";
 ---
 
@@ -15,12 +18,12 @@ const newsHref = posts[0] ? `/proyectos/${posts[0].project_slug}/noticias` : "/p
     <div class="fc-press__inner">
       <header class="fc-press__head">
         <div class="fc-press__headline">
-          <p class="fc-press__eyebrow"><span>Notas de prensa</span><span class="fc-press__rule" aria-hidden="true"></span></p>
-          <h2 id="press-title" class="fc-press__title">Lo que está pasando en las comunidades</h2>
-          <p class="fc-press__sub">Cobertura de nuestras presentaciones y proyectos culturales en Honduras.</p>
+          <p class="fc-press__eyebrow"><span>{tr(lang, "Notas de prensa", "Press releases")}</span><span class="fc-press__rule" aria-hidden="true"></span></p>
+          <h2 id="press-title" class="fc-press__title">{tr(lang, "Lo que está pasando en las comunidades", "What is happening in the communities")}</h2>
+          <p class="fc-press__sub">{tr(lang, "Cobertura de nuestras presentaciones y proyectos culturales en Honduras.", "Coverage of our performances and cultural projects in Honduras.")}</p>
         </div>
         <a href={newsHref} class="fc-press__link">
-          <span>Ver todas las notas</span>
+          <span>{tr(lang, "Ver todas las notas", "See all press releases")}</span>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
         </a>
       </header>
@@ -37,14 +40,14 @@ const newsHref = posts[0] ? `/proyectos/${posts[0].project_slug}/noticias` : "/p
               </a>
               <div class="fc-press__body">
                 <p class="fc-press__meta">
-                  <span>{POST_CATEGORY_LABELS[post.category]}</span>
+                  <span>{postCategoryLabels(lang)[post.category]}</span>
                   {post.municipality_name && <span>· {post.municipality_name}</span>}
                 </p>
-                <h3 class="fc-press__name"><a href={href}>{post.title}</a></h3>
-                <p class="fc-press__excerpt">{post.summary ?? markdownToText(post.body_md, 160)}</p>
+                <h3 class="fc-press__name"><a href={href}>{pick(lang, post.title, post.title_en)}</a></h3>
+                <p class="fc-press__excerpt">{pick(lang, post.summary, post.summary_en) || markdownToText(lang === "en" && post.body_md_en?.trim() ? post.body_md_en : post.body_md, 160)}</p>
                 <p class="fc-press__foot">
                   <time datetime={post.published_at!}>{date(post.published_at)}</time>
-                  <span>{post.project_title}</span>
+                  <span>{pick(lang, post.project_title, post.project_title_en)}</span>
                 </p>
               </div>
             </article>

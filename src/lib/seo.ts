@@ -49,12 +49,23 @@ const escapeXml = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export function buildSitemapXml(lastmod: string, events: SitemapEntry[] = []): string {
-  const urls = [...SITEMAP_ENTRIES, ...events].map((entry) => {
+  // Cada página se publica en español (ruta base) y en inglés (/en/...), enlazadas con hreflang.
+  const english = (path: string) => (path === "/" ? "/en" : `/en${path}`);
+  const entries = [...SITEMAP_ENTRIES, ...events].flatMap((entry) => [
+    { ...entry, loc: entry.path },
+    { ...entry, loc: english(entry.path) },
+  ]);
+  const urls = entries.map((entry) => {
     const image = entry.image
       ? `\n    <image:image><image:loc>${escapeXml(entry.image.startsWith("http") ? entry.image : absoluteUrl(entry.image))}</image:loc></image:image>`
       : "";
+    const alternates = [
+      ["es", entry.path],
+      ["en", english(entry.path)],
+      ["x-default", entry.path],
+    ].map(([lang, path]) => `\n    <xhtml:link rel="alternate" hreflang="${lang}" href="${escapeXml(absoluteUrl(path))}"/>`).join("");
     return `  <url>
-    <loc>${escapeXml(absoluteUrl(entry.path))}</loc>
+    <loc>${escapeXml(absoluteUrl(entry.loc))}</loc>${alternates}
     <lastmod>${entry.lastmod ?? lastmod}</lastmod>
     <changefreq>${entry.changefreq}</changefreq>
     <priority>${entry.priority}</priority>${image}
@@ -62,7 +73,7 @@ export function buildSitemapXml(lastmod: string, events: SitemapEntry[] = []): s
   }).join("\n");
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls}
 </urlset>`;
 }

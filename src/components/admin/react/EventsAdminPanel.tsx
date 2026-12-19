@@ -372,6 +372,22 @@ export function EventsAdminPanel({ initialEvents }: { initialEvents: ManagedEven
               </Field>
             </section>
 
+            <section className="grid gap-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Versión en inglés</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">Se muestra en farecoh.org/en. Si dejas un campo vacío, se usa el texto en español.</p>
+              </div>
+              <Field label="Título en inglés">
+                <Input name="title_en" defaultValue={editing?.title_en ?? ""} placeholder="Christmas Concert" lang="en" />
+              </Field>
+              <Field label="Subtítulo en inglés">
+                <Input name="subtitle_en" defaultValue={editing?.subtitle_en ?? ""} lang="en" />
+              </Field>
+              <Field label="Descripción en inglés">
+                <textarea name="description_en" rows={4} className={textareaClass} defaultValue={editing?.description_en ?? ""} lang="en" />
+              </Field>
+            </section>
+
             <section className="grid gap-2 rounded-lg border bg-muted/30 p-4 sm:grid-cols-3">
               {[
                 ["published", "Publicado", "Visible en el sitio", editing?.published],

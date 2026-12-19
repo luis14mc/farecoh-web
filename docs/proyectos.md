@@ -53,3 +53,11 @@ No se puede publicar una nota que aún tenga texto `[Completar…]`.
 **Almacenamiento:** el disco de Railway es efímero, por eso las imágenes viven en PostgreSQL (`BYTEA`). Una nota con 15 fotos ocupa ~3 MB. Si el volumen crece mucho, migrar `project_media` a un bucket (Cloudflare R2/S3) cambiando solo `insertMedia`/`getMediaBinary`.
 
 **Pendiente (fases 3 y 4):** páginas por municipio (`/municipios/[slug]`), galería general por municipio, mapa interactivo de Francisco Morazán (los municipios ya admiten latitud y longitud) y memoria final del proyecto.
+
+## Sitio en inglés (/en)
+
+- Todo el sitio público existe en inglés bajo `/en/...` (por ejemplo `/en/programas`, `/en/proyectos/navidad-de-paz-arte-y-esperanza`). El switch **ES | EN** del menú cambia entre la misma página en ambos idiomas.
+- **Textos fijos** (menú, páginas institucionales, botones): están en el código con `tr(lang, "español", "English")` y, para los datos institucionales, en `src/data/farecoh.en.ts`.
+- **Contenido del admin** (proyectos, notas, agenda, agrupaciones, fotos y eventos): cada formulario tiene una sección **Versión en inglés**. Si un campo en inglés queda vacío, la página en inglés muestra el texto en español; las notas sin traducir muestran un aviso «available in Spanish only».
+- **Cómo funciona**: el middleware atiende `/en/...` con las mismas páginas (`Astro.locals.lang = "en"`) y antepone `/en` a los enlaces internos del HTML. Los enlaces marcados con `data-keep-href` (switch de idioma, `hreflang`) no se tocan. El sitemap y las etiquetas `hreflang` publican ambas versiones.
+- La traducción del contenido ya cargado está en `scripts/english-content.ts` (content patch `2026-12-19-contenido-en-ingles`): solo llena campos vacíos y nunca sobrescribe lo editado en el admin.

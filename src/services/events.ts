@@ -2,6 +2,9 @@ import { getDbPool, queryOne, queryRows } from "@/lib/db";
 import { EventError, validateEvent, type EventInput } from "./event-input";
 
 export interface ManagedEvent extends EventInput {
+  title_en: string | null;
+  subtitle_en: string | null;
+  description_en: string | null;
   id: string;
   updated_at: string;
   sold: number;
@@ -49,17 +52,18 @@ async function saveEvent(id: string | null, input: Record<string, unknown>, acto
     }
     const values = [event.title, event.slug, event.event_date, event.event_time, event.location,
       event.city, event.description, event.ticket_price, event.capacity, event.status,
-      event.subtitle, event.image_url, event.published, event.featured, event.sales_open];
+      event.subtitle, event.image_url, event.published, event.featured, event.sales_open,
+      event.title_en, event.subtitle_en, event.description_en];
     const result = current
       ? await client.query<ManagedEvent>(`UPDATE public.events AS e SET
           (title, slug, event_date, event_time, location, city, description, ticket_price, capacity, status,
-           subtitle, image_url, published, featured, sales_open) =
-          ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
-          WHERE id = $16 RETURNING ${eventFields}`, [...values, id])
+           subtitle, image_url, published, featured, sales_open, title_en, subtitle_en, description_en) =
+          ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+          WHERE id = $19 RETURNING ${eventFields}`, [...values, id])
       : await client.query<ManagedEvent>(`INSERT INTO public.events AS e
           (title, slug, event_date, event_time, location, city, description, ticket_price, capacity, status,
-           subtitle, image_url, published, featured, sales_open)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+           subtitle, image_url, published, featured, sales_open, title_en, subtitle_en, description_en)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
           RETURNING ${eventFields}`, values);
     const saved = result.rows[0];
     const actions = current ? ["event.updated"] : ["event.created"];

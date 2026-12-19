@@ -1,18 +1,22 @@
 ---
 import InstitutionalLayout from "@/layouts/InstitutionalLayout.astro";
 import PhotoStrip from "@/components/institutional/PhotoStrip.astro";
-import { FARECOH_PROGRAMS, FARECOH_MOBILITY, FARECOH_METHODOLOGY } from "@/data/farecoh";
-import { programsJsonLd, seoPages } from "@/data/seo";
+import { getFarecoh } from "@/data/content";
+import { langFromLocals, tr } from "@/i18n";
+import { getSeoPages, programsJsonLd } from "@/data/seo";
 
-const { title, description, imageAlt } = seoPages.programs;
+const lang = langFromLocals(Astro.locals);
+const { FARECOH_PROGRAMS, FARECOH_MOBILITY, FARECOH_METHODOLOGY } = getFarecoh(lang);
+
+const { title, description, imageAlt } = getSeoPages(lang).programs;
 
 const disciplineLabels: Record<string, string> = {
-  music: "Música",
-  community: "Comunidad",
-  arts: "Artes",
-  peace: "Cultura de paz",
-  exchange: "Intercambios",
-  family: "Familia",
+  music: tr(lang, "Música", "Music"),
+  community: tr(lang, "Comunidad", "Community"),
+  arts: tr(lang, "Artes", "Arts"),
+  peace: tr(lang, "Cultura de paz", "Culture of peace"),
+  exchange: tr(lang, "Intercambios", "Exchanges"),
+  family: tr(lang, "Familia", "Family"),
 };
 
 const disciplineAccents: Record<string, string> = {
@@ -29,26 +33,28 @@ const disciplineAccents: Record<string, string> = {
   title={title}
   description={description}
   imageAlt={imageAlt}
-  breadcrumbs={[{ name: "Programas", path: "/programas" }]}
-  jsonLd={programsJsonLd()}
+  breadcrumbs={[{ name: tr(lang, "Programas", "Programs"), path: "/programas" }]}
+  jsonLd={programsJsonLd(lang)}
   canonicalPath="/programas"
   active="programs"
 >
   <section class="programs-hero">
     <div class="programs-hero__shell">
       <aside class="programs-hero__rail" aria-hidden="true">
-        <span class="programs-hero__rail-eyebrow">Catálogo</span>
+        <span class="programs-hero__rail-eyebrow">{tr(lang, "Catálogo", "Catalog")}</span>
         <span class="programs-hero__rail-line"></span>
-        <span class="programs-hero__rail-meta">{String(FARECOH_PROGRAMS.length).padStart(2, "0")} Programas</span>
+        <span class="programs-hero__rail-meta">{String(FARECOH_PROGRAMS.length).padStart(2, "0")} {tr(lang, "Programas", "Programs")}</span>
       </aside>
 
       <div class="programs-hero__content">
         <p class="programs-hero__eyebrow">
           <span class="programs-hero__bar"></span>
-          Lo que hacemos
+          {tr(lang, "Lo que hacemos", "What we do")}
         </p>
         <h1 class="programs-hero__title">
-          Programas que combinan <em>educación, arte y desarrollo comunitario.</em>
+          {lang === "en"
+            ? <>Programs that combine <em>education, art and community development.</em></>
+            : <>Programas que combinan <em>educación, arte y desarrollo comunitario.</em></>}
         </h1>
         <p class="programs-hero__lead">
           {FARECOH_METHODOLOGY.lead} {FARECOH_METHODOLOGY.statement} {FARECOH_METHODOLOGY.emphasis}
@@ -59,7 +65,7 @@ const disciplineAccents: Record<string, string> = {
 
   <section class="programs-list" aria-labelledby="programs-list-title">
     <div class="programs-list__shell">
-      <h2 id="programs-list-title" class="sr-only">Lista de programas</h2>
+      <h2 id="programs-list-title" class="sr-only">{tr(lang, "Lista de programas", "Program list")}</h2>
 
       <ol class="programs-list__items" role="list">
         {FARECOH_PROGRAMS.map((program, idx) => {
@@ -93,32 +99,32 @@ const disciplineAccents: Record<string, string> = {
   </section>
 
   <PhotoStrip
-    eyebrow="Galería · prácticas formativas"
-    caption="La música, las artes y la comunidad en imágenes."
+    eyebrow={tr(lang, "Galería · prácticas formativas", "Gallery · learning in action")}
+    caption={tr(lang, "La música, las artes y la comunidad en imágenes.", "Music, the arts and community in pictures.")}
     photos={[
-      { src: "/images/fotografias/IMG_6827.webp", alt: "Encuentro de la fundación", span: "square" },
-      { src: "/images/fotografias/IMG_6830.webp", alt: "Actividad con la primera infancia", span: "tall" },
-      { src: "/images/fotografias/IMG_6836.webp", alt: "Clase de música", span: "wide" },
-      { src: "/images/fotografias/IMG_6838.webp", alt: "Coro infantil", span: "square" },
-      { src: "/images/fotografias/IMG_6842.webp", alt: "Práctica de piano", span: "square" },
-      { src: "/images/fotografias/IMG_6846.webp", alt: "Presentación en concierto", span: "tall" },
-      { src: "/images/fotografias/IMG_6849.webp", alt: "Taller de artes", span: "wide" },
+      { src: "/images/fotografias/IMG_6827.webp", alt: tr(lang, "Encuentro de la fundación", "Foundation gathering"), span: "square" },
+      { src: "/images/fotografias/IMG_6830.webp", alt: tr(lang, "Actividad con la primera infancia", "Early childhood activity"), span: "tall" },
+      { src: "/images/fotografias/IMG_6836.webp", alt: tr(lang, "Clase de música", "Music class"), span: "wide" },
+      { src: "/images/fotografias/IMG_6838.webp", alt: tr(lang, "Coro infantil", "Children’s choir"), span: "square" },
+      { src: "/images/fotografias/IMG_6842.webp", alt: tr(lang, "Práctica de piano", "Piano practice"), span: "square" },
+      { src: "/images/fotografias/IMG_6846.webp", alt: tr(lang, "Presentación en concierto", "Concert performance"), span: "tall" },
+      { src: "/images/fotografias/IMG_6849.webp", alt: tr(lang, "Taller de artes", "Arts workshop"), span: "wide" },
     ]}
   />
 
   <section id="intercambios" class="programs-mobility" aria-labelledby="mobility-title">
     <div class="programs-mobility__shell">
       <aside class="programs-mobility__rail" aria-hidden="true">
-        <span class="programs-mobility__rail-eyebrow">Movilidad</span>
+        <span class="programs-mobility__rail-eyebrow">{tr(lang, "Movilidad", "Mobility")}</span>
         <span class="programs-mobility__rail-line"></span>
-        <span class="programs-mobility__rail-meta">Internacional</span>
+        <span class="programs-mobility__rail-meta">{tr(lang, "Internacional", "International")}</span>
       </aside>
 
       <div class="programs-mobility__main">
         <header class="programs-mobility__head">
           <p class="tag programs-mobility__eyebrow">
             <span class="bar" aria-hidden="true"></span>
-            Intercambios y festivales
+            {tr(lang, "Intercambios y festivales", "Exchanges and festivals")}
           </p>
           <h2 id="mobility-title" class="programs-mobility__title">
             {FARECOH_MOBILITY.title}

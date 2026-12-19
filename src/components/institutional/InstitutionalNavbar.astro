@@ -1,5 +1,9 @@
 ---
-import { FARECOH_METADATA } from "@/data/farecoh";
+import { getFarecoh } from "@/data/content";
+import { langFromLocals, pathFor, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
+const { FARECOH_METADATA } = getFarecoh(lang);
 
 interface Props {
   readonly active?: "home" | "about" | "programs" | "events" | "projects" | "board" | "partners" | "donations";
@@ -29,34 +33,42 @@ const navItems: ReadonlyArray<{
   readonly key?: NonNullable<Props["active"]>;
   readonly desc: string;
 }> = [
-  { label: "Nosotros", href: "/sobre-nosotros", key: "about", desc: "Misión y causa social" },
-  { label: "Programas", href: "/programas", key: "programs", desc: "Formación orquestal y coral" },
-  { label: "Eventos", href: "/eventos", key: "events", desc: "Cartelera cultural" },
-  { label: "Navidad de Paz", href: "/proyectos/navidad-de-paz-arte-y-esperanza", key: "projects", desc: "Campaña navideña: agenda, notas de prensa y fotos" },
+  { label: tr(lang, "Nosotros", "About us"), href: "/sobre-nosotros", key: "about", desc: tr(lang, "Misión y causa social", "Mission and social cause") },
+  { label: tr(lang, "Programas", "Programs"), href: "/programas", key: "programs", desc: tr(lang, "Formación orquestal y coral", "Orchestra and choir training") },
+  { label: tr(lang, "Eventos", "Events"), href: "/eventos", key: "events", desc: tr(lang, "Cartelera cultural", "Cultural calendar") },
+  { label: tr(lang, "Navidad de Paz", "Christmas of Peace"), href: "/proyectos/navidad-de-paz-arte-y-esperanza", key: "projects", desc: tr(lang, "Campaña navideña: agenda, notas de prensa y fotos", "Christmas campaign: schedule, press releases and photos") },
 ];
 
 const programLinks = [
-  { label: "Todos los programas", href: "/programas" },
-  { label: "Coros y Orquestas", href: "/programas#coros-orquestas" },
-  { label: "Escuelas de Música Comunitarias", href: "/programas#escuelas-musica" },
-  { label: "Artes para la Transformación Social", href: "/programas#artes-transformacion" },
-  { label: "Cultura de Paz", href: "/programas#cultura-paz" },
-  { label: "Intercambios y Festivales", href: "/programas#intercambios-festivales" },
+  { label: tr(lang, "Todos los programas", "All programs"), href: "/programas" },
+  { label: tr(lang, "Coros y Orquestas", "Choirs and Orchestras"), href: "/programas#coros-orquestas" },
+  { label: tr(lang, "Escuelas de Música Comunitarias", "Community Music Schools"), href: "/programas#escuelas-musica" },
+  { label: tr(lang, "Artes para la Transformación Social", "Arts for Social Transformation"), href: "/programas#artes-transformacion" },
+  { label: tr(lang, "Cultura de Paz", "Culture of Peace"), href: "/programas#cultura-paz" },
+  { label: tr(lang, "Intercambios y Festivales", "Exchanges and Festivals"), href: "/programas#intercambios-festivales" },
+];
+
+/** Switch de idioma: misma página en el otro idioma (conserva la consulta). */
+const basePath = Astro.locals.basePath ?? Astro.url.pathname;
+const search = Astro.url.search;
+const switchLinks = [
+  { code: "es" as const, label: "ES", name: "Español", href: `${pathFor(basePath, "es")}${search}` },
+  { code: "en" as const, label: "EN", name: "English", href: `${pathFor(basePath, "en")}${search}` },
 ];
 ---
 
 <header class="site-nav" id="main-header" data-nav>
   <div class="site-nav__inner">
-    <a href="/" class="site-nav__brand" aria-label={`${FARECOH_METADATA.acronym} — Inicio`}>
+    <a href="/" class="site-nav__brand" aria-label={`${FARECOH_METADATA.acronym} — ${tr(lang, "Inicio", "Home")}`}>
       <img src="/images/Logos/logo.png" alt="" class="site-nav__logo" width="2221" height="708" />
       <span class="site-nav__brand-name">{FARECOH_METADATA.acronym}</span>
     </a>
 
-    <nav class="site-nav__nav" aria-label="Navegación institucional">
+    <nav class="site-nav__nav" aria-label={tr(lang, "Navegación institucional", "Main navigation")}>
       <ul class="site-nav__list">
         {
           navItems.map((item) =>
-            item.label === "Programas" ? (
+            item.key === "programs" ? (
               <li class="site-nav__item site-nav__item--has-menu">
                 <a
                   href={item.href}
@@ -93,21 +105,36 @@ const programLinks = [
     </nav>
 
     <div class="site-nav__actions">
+      <div class="lang-switch" role="group" aria-label={tr(lang, "Idioma", "Language")}>
+        {switchLinks.map((item) => (
+          <a
+            href={item.href}
+            hreflang={item.code}
+            lang={item.code}
+            class="lang-switch__option"
+            aria-current={item.code === lang ? "true" : undefined}
+            aria-label={item.name}
+            data-keep-href
+          >
+            {item.label}
+          </a>
+        ))}
+      </div>
       <a href="/#apoya" class="site-nav__donate">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 21s-7.6-4.7-9.6-9A5.5 5.5 0 0 1 12 5.6 5.5 5.5 0 0 1 21.6 12c-2 4.3-9.6 9-9.6 9Z" />
         </svg>
-        <span>Apoya a FARECOH</span>
+        <span>{tr(lang, "Apoya a FARECOH", "Support FARECOH")}</span>
       </a>
       <button
         type="button"
         class="site-nav__burger"
-        aria-label="Abrir menú de navegación"
+        aria-label={tr(lang, "Abrir menú de navegación", "Open navigation menu")}
         aria-expanded="false"
         aria-controls="mobile-panel"
         data-mobile-open
       >
-        <span class="sr-only">Menú</span>
+        <span class="sr-only">{tr(lang, "Menú", "Menu")}</span>
         <svg width="24" height="18" viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false">
           <path d="M1 2h22M1 9h22M1 16h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
         </svg>
@@ -124,15 +151,15 @@ const programLinks = [
   id="mobile-panel"
   role="dialog"
   aria-modal="true"
-  aria-label="Menú principal de navegación"
+  aria-label={tr(lang, "Menú principal de navegación", "Main navigation menu")}
   data-mobile-panel
   data-open="false"
 >
   <div class="mobile-panel__head">
-    <a href="/" class="mobile-panel__brand" aria-label={`${FARECOH_METADATA.acronym} — Inicio`}>
+    <a href="/" class="mobile-panel__brand" aria-label={`${FARECOH_METADATA.acronym} — ${tr(lang, "Inicio", "Home")}`}>
       <img src="/images/Logos/logo.png" alt="" class="mobile-panel__logo" />
     </a>
-    <button type="button" class="mobile-panel__close" aria-label="Cerrar menú" data-mobile-close>
+    <button type="button" class="mobile-panel__close" aria-label={tr(lang, "Cerrar menú", "Close menu")} data-mobile-close>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
         <path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
       </svg>
@@ -158,11 +185,25 @@ const programLinks = [
     </ul>
 
     <div class="mobile-panel__footer">
+      <div class="lang-switch lang-switch--mobile" role="group" aria-label={tr(lang, "Idioma", "Language")}>
+        {switchLinks.map((item) => (
+          <a
+            href={item.href}
+            hreflang={item.code}
+            lang={item.code}
+            class="lang-switch__option"
+            aria-current={item.code === lang ? "true" : undefined}
+            data-keep-href
+          >
+            {item.name}
+          </a>
+        ))}
+      </div>
       <a href="/#apoya" class="mobile-panel__donate">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 21s-7.6-4.7-9.6-9A5.5 5.5 0 0 1 12 5.6 5.5 5.5 0 0 1 21.6 12c-2 4.3-9.6 9-9.6 9Z" />
         </svg>
-        Apoya a FARECOH
+        {tr(lang, "Apoya a FARECOH", "Support FARECOH")}
       </a>
     </div>
   </div>
@@ -617,4 +658,33 @@ const programLinks = [
     font-weight: 600;
     text-decoration: none;
   }
+
+  /* Switch de idioma ES / EN */
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border: 1px solid rgba(0, 80, 130, 0.18);
+    border-radius: 999px;
+    background: #fff;
+  }
+  .lang-switch__option {
+    min-width: 2.4rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 999px;
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-align: center;
+    text-decoration: none;
+    color: #00507c;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  .lang-switch__option:hover { background: rgba(0, 80, 130, 0.08); }
+  .lang-switch__option[aria-current="true"] { background: #005082; color: #fff; }
+  .lang-switch__option:focus-visible { outline: 2px solid #0069a8; outline-offset: 2px; }
+  .lang-switch--mobile { display: flex; width: 100%; margin-bottom: 1rem; }
+  .lang-switch--mobile .lang-switch__option { flex: 1; padding: 0.6rem; font-size: 0.85rem; letter-spacing: 0; }
+  @media (max-width: 767px) { .site-nav__actions > .lang-switch { display: none; } }
 </style>

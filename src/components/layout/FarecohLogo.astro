@@ -1,5 +1,9 @@
 ---
 import { logos, logoAlt } from "@/data/logos";
+import { langFromLocals, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
+const alt = tr(lang, logoAlt, "FARECOH — Educational Arts, Choirs and Orchestras Foundation of Honduras");
 
 interface Props {
   variant?: "horizontal" | "stacked";
@@ -40,9 +44,9 @@ const imgClass = `farecoh-logo ${sizeClass} ${themeClass} ${variantClass} ${clas
 {
   useSlot ? (
     <span class={slotClass}>
-      <img src={src} alt={logoAlt} class={imgClass} loading={loading} decoding="async" />
+      <img src={src} alt={alt} class={imgClass} loading={loading} decoding="async" />
     </span>
   ) : (
-    <img src={src} alt={logoAlt} class={imgClass} loading={loading} decoding="async" />
+    <img src={src} alt={alt} class={imgClass} loading={loading} decoding="async" />
   )
 }

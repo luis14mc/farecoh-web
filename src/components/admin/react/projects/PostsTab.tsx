@@ -29,12 +29,15 @@ interface Draft {
   published_at: string;
   social_links: Array<{ network: string; url: string }>;
   status: "draft" | "published";
+  title_en: string;
+  summary_en: string;
+  body_md_en: string;
 }
 
 const emptyDraft = (): Draft => ({
   id: null, title: "", slug: "", summary: "", body_md: "", category: "coverage", cover_media_id: null,
   municipality_id: "", activity_id: "", activity_date: "", author: "Comunicaciones FARECOH", published_at: "",
-  social_links: [], status: "draft",
+  social_links: [], status: "draft", title_en: "", summary_en: "", body_md_en: "",
 });
 
 const fromPost = (post: Post): Draft => ({
@@ -43,6 +46,7 @@ const fromPost = (post: Post): Draft => ({
   activity_date: post.activity_date ?? "", author: post.author,
   published_at: post.published_at ? new Date(post.published_at).toLocaleDateString("en-CA", { timeZone: "America/Tegucigalpa" }) : "",
   social_links: post.social_links, status: post.status,
+  title_en: post.title_en ?? "", summary_en: post.summary_en ?? "", body_md_en: post.body_md_en ?? "",
 });
 
 export function PostsTab({ project, posts, setPosts, media, setMedia, municipalities, activities }: {
@@ -220,6 +224,22 @@ export function PostsTab({ project, posts, setPosts, media, setMedia, municipali
             </Field>
             <Field label="Contenido *" hint="Usa la barra para subtítulos, negritas, listas, citas, enlaces y fotos. Revisa con «Vista previa».">
               <MarkdownEditor value={draft.body_md} onChange={(v) => set("body_md", v)} images={editorImages} id="post-body" />
+            </Field>
+          </CardContent></Card>
+
+          <Card className="shadow-none"><CardContent className="grid gap-4 p-5">
+            <div>
+              <SectionLabel>Versión en inglés</SectionLabel>
+              <p className="mt-1 text-xs text-muted-foreground">Se muestra en farecoh.org/en. Si la dejas vacía, la nota aparece en español en la versión en inglés.</p>
+            </div>
+            <Field label="Título en inglés">
+              <input lang="en" className={inputClass} value={draft.title_en} maxLength={180} onChange={(e) => set("title_en", e.target.value)} />
+            </Field>
+            <Field label="Resumen en inglés" hint={`${draft.summary_en.length}/400`}>
+              <textarea lang="en" className={textareaClass} rows={2} maxLength={400} value={draft.summary_en} onChange={(e) => set("summary_en", e.target.value)} />
+            </Field>
+            <Field label="Contenido en inglés">
+              <MarkdownEditor value={draft.body_md_en} onChange={(v) => set("body_md_en", v)} images={editorImages} id="post-body-en" />
             </Field>
           </CardContent></Card>
 

@@ -5,6 +5,9 @@
  */
 import "@/styles/projects.css";
 import { projectPath } from "@/services/projects/public";
+import { langFromLocals, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
 
 interface Props {
   readonly slug: string;
@@ -14,21 +17,21 @@ interface Props {
 }
 const { slug, title, active, preview = false } = Astro.props;
 const links = [
-  { key: "home", label: "El proyecto", href: projectPath(slug) },
-  { key: "agenda", label: "Agenda", href: projectPath(slug, "agenda") },
-  { key: "news", label: "Noticias", href: projectPath(slug, "noticias") },
+  { key: "home", label: tr(lang, "El proyecto", "The project"), href: projectPath(slug) },
+  { key: "agenda", label: tr(lang, "Agenda", "Schedule"), href: projectPath(slug, "agenda") },
+  { key: "news", label: tr(lang, "Noticias", "News"), href: projectPath(slug, "noticias") },
 ] as const;
 ---
 
 <div class="pj">
   {preview && (
     <div class="pj-preview" role="status">
-      <strong>Vista previa</strong> · Estás viendo contenido en borrador que el público no ve.
+      <strong>{tr(lang, "Vista previa", "Preview")}</strong> · {tr(lang, "Estás viendo contenido en borrador que el público no ve.", "You are viewing draft content that the public cannot see.")}
     </div>
   )}
-  <nav class="pj-subnav" aria-label={`Secciones de ${title}`}>
+  <nav class="pj-subnav" aria-label={tr(lang, `Secciones de ${title}`, `${title} sections`)}>
     <div class="pj-wrap pj-subnav__inner">
-      <a href="/proyectos" class="pj-subnav__crumb">Proyectos</a>
+      <a href="/proyectos" class="pj-subnav__crumb">{tr(lang, "Proyectos", "Projects")}</a>
       <span class="pj-subnav__sep" aria-hidden="true">/</span>
       <span class="pj-subnav__title">{title}</span>
       <ul>

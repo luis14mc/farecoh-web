@@ -2,50 +2,55 @@
 import InstitutionalLayout from "@/layouts/InstitutionalLayout.astro";
 import EventsHero from "@/components/events-public/EventsHero.astro";
 import EventCard from "@/components/events-public/EventCard.astro";
-import { listPublicEvents } from "@/services/public-events";
-import { FARECOH_CONCERTS } from "@/data/farecoh";
-import { eventListJsonLd, seoPages } from "@/data/seo";
+import { listPublicEvents, localizeEvent } from "@/services/public-events";
+import { getFarecoh } from "@/data/content";
+import { langFromLocals, tr } from "@/i18n";
+import { eventListJsonLd, getSeoPages } from "@/data/seo";
 
-const events = await listPublicEvents();
+const lang = langFromLocals(Astro.locals);
+const { FARECOH_CONCERTS } = getFarecoh(lang);
+
+const events = (await listPublicEvents()).map((event) => localizeEvent(event, lang));
+const seo = getSeoPages(lang).events;
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Tegucigalpa" }).format(new Date());
 const upcoming = events.filter((event) => event.event_date >= today);
 const past = events.filter((event) => event.event_date < today).sort((a, b) => b.event_date.localeCompare(a.event_date));
 ---
 
 <InstitutionalLayout
-  title={seoPages.events.title}
-  description={seoPages.events.description}
+  title={seo.title}
+  description={seo.description}
   canonicalPath="/eventos"
-  imageAlt={seoPages.events.imageAlt}
-  breadcrumbs={[{ name: "Eventos", path: "/eventos" }]}
-  jsonLd={events.length ? eventListJsonLd(events) : undefined}
+  imageAlt={seo.imageAlt}
+  breadcrumbs={[{ name: tr(lang, "Eventos", "Events"), path: "/eventos" }]}
+  jsonLd={events.length ? eventListJsonLd(events, lang) : undefined}
 >
   <EventsHero
-    eyebrow="Cartelera"
-    title="Eventos y conciertos"
+    eyebrow={tr(lang, "Cartelera", "Calendar")}
+    title={tr(lang, "Eventos y conciertos", "Events and concerts")}
     lead={FARECOH_CONCERTS.intro}
   />
 
   <section class="ev-list" aria-labelledby="ev-upcoming">
     <div class="ev-list__inner">
       <header class="ev-list__head">
-        <h2 id="ev-upcoming">Próximos eventos</h2>
-        <span>{upcoming.length} {upcoming.length === 1 ? "evento" : "eventos"}</span>
+        <h2 id="ev-upcoming">{tr(lang, "Próximos eventos", "Upcoming events")}</h2>
+        <span>{upcoming.length} {lang === "en" ? (upcoming.length === 1 ? "event" : "events") : (upcoming.length === 1 ? "evento" : "eventos")}</span>
       </header>
       {upcoming.length ? (
         <div class="ev-list__grid">{upcoming.map((event) => <EventCard event={event} />)}</div>
       ) : (
         <div class="ev-list__empty">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
-          <p><strong>Pronto anunciaremos nuevos conciertos.</strong></p>
-          <p>Mientras tanto, conoce nuestros <a href="/programas">programas formativos</a>.</p>
+          <p><strong>{tr(lang, "Pronto anunciaremos nuevos conciertos.", "New concerts will be announced soon.")}</strong></p>
+          <p>{lang === "en" ? <>Meanwhile, explore our <a href="/programas">education programs</a>.</> : <>Mientras tanto, conoce nuestros <a href="/programas">programas formativos</a>.</>}</p>
         </div>
       )}
 
       {past.length > 0 && (
         <>
           <header class="ev-list__head ev-list__head--past">
-            <h2>Eventos pasados</h2>
+            <h2>{tr(lang, "Eventos pasados", "Past events")}</h2>
           </header>
           <div class="ev-list__grid">{past.map((event) => <EventCard event={event} past />)}</div>
         </>
@@ -56,11 +61,11 @@ const past = events.filter((event) => event.event_date < today).sort((a, b) => b
   <section class="ev-why" aria-labelledby="ev-why-title">
     <div class="ev-why__inner">
       <div class="ev-why__head">
-        <p class="ev-why__eyebrow"><span aria-hidden="true"></span>¿Por qué apoyar nuestros conciertos?</p>
+        <p class="ev-why__eyebrow"><span aria-hidden="true"></span>{tr(lang, "¿Por qué apoyar nuestros conciertos?", "Why support our concerts?")}</p>
         <h2 id="ev-why-title">{FARECOH_CONCERTS.title}</h2>
         <p>{FARECOH_CONCERTS.support}</p>
       </div>
-      <p class="ev-why__label">Los fondos recaudados permiten:</p>
+      <p class="ev-why__label">{tr(lang, "Los fondos recaudados permiten:", "The funds raised help to:")}</p>
       <ul class="ev-why__grid">
         {FARECOH_CONCERTS.funds.map((fund) => (
           <li>

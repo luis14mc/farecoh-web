@@ -7,7 +7,9 @@
  * - Un solo JSON-LD de organización (@id estable) referenciado desde las demás entidades.
  */
 import { FARECOH_CONTACT, FARECOH_HISTORY, FARECOH_METADATA, FARECOH_NARRATIVE, FARECOH_PROGRAMS } from "@/data/farecoh";
+import { getFarecoh } from "@/data/content";
 import { absoluteUrl, truncateDescription } from "@/lib/seo";
+import { pathFor, type Lang } from "@/i18n";
 
 export const SEO_DEFAULT_IMAGE = "/images/og/farecoh-og.jpg";
 export const SEO_IMAGE_WIDTH = 1200;
@@ -77,8 +79,69 @@ export const seoPages = {
   },
 } as const satisfies Record<string, PageSeo>;
 
+/** Versión en inglés de los títulos y descripciones (misma ruta base; se sirve bajo /en). */
+export const seoPagesEn = {
+  home: {
+    title: "FARECOH | Children's and Youth Choirs and Orchestras of Honduras",
+    description:
+      "Honduran foundation transforming lives through music, art and education: choirs, orchestras and music schools for children and youth. Meet and support FARECOH.",
+    path: "/",
+    imageAlt: "FARECOH youth orchestra in concert",
+  },
+  about: {
+    title: "About FARECOH: history, mission and vision since 2013",
+    description:
+      "Since 2013 FARECOH has used music and the arts to prevent violence and educate children in Choluteca, Tela and Francisco Morazán. Discover our story.",
+    path: "/sobre-nosotros",
+    imageAlt: "FARECOH members at an institutional gathering",
+  },
+  programs: {
+    title: "Music and arts programs for children and youth | FARECOH",
+    description:
+      "Choirs and orchestras, community music schools, arts, culture of peace, exchanges and family strengthening: FARECOH's 6 programs in Honduras.",
+    path: "/programas",
+    imageAlt: "FARECOH violin students in class",
+  },
+  board: {
+    title: "FARECOH Board of Directors | Foundation governance",
+    description:
+      "Meet FARECOH's Board of Directors: volunteers who guide the Honduran foundation for choirs, orchestras and educational arts.",
+    path: "/junta-directiva",
+  },
+  partners: {
+    title: "Partnerships and international cooperation | FARECOH Honduras",
+    description:
+      "The OAS, AMEXCID and international arts networks support FARECOH. Find out how your organization can partner for the children and youth of Honduras.",
+    path: "/alianzas",
+  },
+  events: {
+    title: "Benefit concerts and events in Honduras | FARECOH",
+    description:
+      "FARECOH concert calendar. Every ticket funds scholarships, instruments and music programs for children and young people in Honduras. Book your seat.",
+    path: "/eventos",
+    imageAlt: "FARECOH choirs and orchestras concert",
+  },
+  ticketLookup: {
+    title: "Ticket lookup | FARECOH",
+    description: "Check the status of a FARECOH ticket. This page does not validate event entry.",
+    path: "/t",
+  },
+  notFound: {
+    title: "Page not found | FARECOH",
+    description: "The page you are looking for does not exist or has moved. Go back to the FARECOH home page.",
+    path: "/404",
+  },
+} as const satisfies Record<keyof typeof seoPages, PageSeo>;
+
+export function getSeoPages(lang: Lang) {
+  return lang === "en" ? seoPagesEn : seoPages;
+}
+
+const IN_LANGUAGE: Record<Lang, string> = { es: "es-419", en: "en" };
+
 /** Organización (ONG) — se publica una vez en cada página pública. */
-export function organizationJsonLd() {
+export function organizationJsonLd(lang: Lang = "es") {
+  const { FARECOH_METADATA, FARECOH_NARRATIVE } = getFarecoh(lang);
   return {
     "@context": "https://schema.org",
     "@type": "NGO",
@@ -107,18 +170,21 @@ export function organizationJsonLd() {
       { "@type": "Country", name: "Honduras" },
       ...FARECOH_HISTORY.regions.map((name) => ({ "@type": "AdministrativeArea", name })),
     ],
-    knowsAbout: ["Educación musical", "Coros infantiles", "Orquestas juveniles", "Prevención de la violencia", "Cultura de paz", "Artes"],
+    knowsAbout: lang === "en"
+      ? ["Music education", "Children's choirs", "Youth orchestras", "Violence prevention", "Culture of peace", "Arts"]
+      : ["Educación musical", "Coros infantiles", "Orquestas juveniles", "Prevención de la violencia", "Cultura de paz", "Artes"],
     contactPoint: {
       "@type": "ContactPoint",
-      contactType: "atención general",
+      contactType: lang === "en" ? "general inquiries" : "atención general",
       email: FARECOH_CONTACT.email,
       areaServed: "HN",
-      availableLanguage: ["es"],
+      availableLanguage: ["es", "en"],
     },
   };
 }
 
-export function webSiteJsonLd() {
+export function webSiteJsonLd(lang: Lang = "es") {
+  const { FARECOH_METADATA } = getFarecoh(lang);
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -126,13 +192,13 @@ export function webSiteJsonLd() {
     name: FARECOH_METADATA.acronym,
     alternateName: FARECOH_METADATA.fullName,
     url: absoluteUrl("/"),
-    inLanguage: "es-419",
+    inLanguage: ["es-419", "en"],
     publisher: { "@id": ORG_ID },
   };
 }
 
-export function breadcrumbJsonLd(items: ReadonlyArray<{ name: string; path: string }>) {
-  const all = [{ name: "Inicio", path: "/" }, ...items];
+export function breadcrumbJsonLd(items: ReadonlyArray<{ name: string; path: string }>, lang: Lang = "es") {
+  const all = [{ name: lang === "en" ? "Home" : "Inicio", path: pathFor("/", lang) }, ...items];
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -145,29 +211,31 @@ export function breadcrumbJsonLd(items: ReadonlyArray<{ name: string; path: stri
   };
 }
 
-export function aboutPageJsonLd() {
+export function aboutPageJsonLd(lang: Lang = "es") {
+  const page = getSeoPages(lang).about;
   return {
     "@context": "https://schema.org",
     "@type": "AboutPage",
-    url: absoluteUrl(seoPages.about.path),
-    name: seoPages.about.title,
-    description: seoPages.about.description,
-    inLanguage: "es-419",
+    url: absoluteUrl(pathFor(page.path, lang)),
+    name: page.title,
+    description: page.description,
+    inLanguage: IN_LANGUAGE[lang],
     isPartOf: { "@id": WEBSITE_ID },
     about: { "@id": ORG_ID },
   };
 }
 
-export function programsJsonLd() {
+export function programsJsonLd(lang: Lang = "es") {
+  const { FARECOH_PROGRAMS } = getFarecoh(lang);
   return {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    name: "Programas de FARECOH",
+    name: lang === "en" ? "FARECOH programs" : "Programas de FARECOH",
     numberOfItems: FARECOH_PROGRAMS.length,
     itemListElement: FARECOH_PROGRAMS.map((program, index) => ({
       "@type": "ListItem",
       position: index + 1,
-      url: absoluteUrl(`/programas#${program.id}`),
+      url: absoluteUrl(`${pathFor("/programas", lang)}#${program.id}`),
       name: program.title,
       description: program.description,
     })),
@@ -206,13 +274,17 @@ export function eventImage(event: Pick<SeoEvent, "slug" | "image_url">): string 
   return event.image_url ?? (event.slug === "pink-floyd" ? "/images/evento/hero.webp" : SEO_DEFAULT_IMAGE);
 }
 
-export function eventDescription(event: SeoEvent, dateLabel: string): string {
+export function eventDescription(event: SeoEvent, dateLabel: string, lang: Lang = "es"): string {
+  if (lang === "en") {
+    const base = event.description ?? event.subtitle ?? "FARECOH benefit concert.";
+    return truncateDescription(`${base} ${dateLabel}, ${event.event_time} at ${event.location}. Your ticket supports arts education for Honduran children.`);
+  }
   const base = event.description ?? event.subtitle ?? "Concierto benéfico de FARECOH.";
   return truncateDescription(`${base} ${dateLabel}, ${event.event_time} en ${event.location}. Tu entrada apoya la formación artística de la niñez hondureña.`);
 }
 
-export function musicEventJsonLd(event: SeoEvent) {
-  const url = absoluteUrl(`/eventos/${event.slug}`);
+export function musicEventJsonLd(event: SeoEvent, lang: Lang = "es") {
+  const url = absoluteUrl(pathFor(`/eventos/${event.slug}`, lang));
   const statusMap: Record<string, string> = {
     cancelled: "https://schema.org/EventCancelled",
   };
@@ -222,13 +294,13 @@ export function musicEventJsonLd(event: SeoEvent) {
     "@type": "MusicEvent",
     "@id": `${url}#evento`,
     name: event.title,
-    description: event.description ?? event.subtitle ?? `Concierto benéfico de ${FARECOH_METADATA.acronym}.`,
+    description: event.description ?? event.subtitle ?? (lang === "en" ? `${FARECOH_METADATA.acronym} benefit concert.` : `Concierto benéfico de ${FARECOH_METADATA.acronym}.`),
     url,
     image: [absoluteUrl(eventImage(event))],
     startDate: eventStartIso(event.event_date, event.event_time),
     eventStatus: statusMap[event.status] ?? "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    inLanguage: "es",
+    inLanguage: lang,
     isAccessibleForFree: event.ticket_price === 0,
     location: {
       "@type": "Place",
@@ -240,7 +312,7 @@ export function musicEventJsonLd(event: SeoEvent) {
       },
     },
     organizer: { "@id": ORG_ID },
-    performer: { "@type": "MusicGroup", name: "Coros y Orquestas FARECOH" },
+    performer: { "@type": "MusicGroup", name: lang === "en" ? "FARECOH Choirs and Orchestras" : "Coros y Orquestas FARECOH" },
     offers: {
       "@type": "Offer",
       url: event.sales_open ? `${url}/boletos` : url,
@@ -255,16 +327,16 @@ export function musicEventJsonLd(event: SeoEvent) {
   };
 }
 
-export function eventListJsonLd(events: ReadonlyArray<Pick<SeoEvent, "slug" | "title">>) {
+export function eventListJsonLd(events: ReadonlyArray<Pick<SeoEvent, "slug" | "title">>, lang: Lang = "es") {
   return {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    name: "Eventos de FARECOH",
+    name: lang === "en" ? "FARECOH events" : "Eventos de FARECOH",
     numberOfItems: events.length,
     itemListElement: events.map((event, index) => ({
       "@type": "ListItem",
       position: index + 1,
-      url: absoluteUrl(`/eventos/${event.slug}`),
+      url: absoluteUrl(pathFor(`/eventos/${event.slug}`, lang)),
       name: event.title,
     })),
   };

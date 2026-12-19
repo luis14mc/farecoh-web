@@ -67,6 +67,9 @@ export function validateEvent(input: Record<string, unknown>) {
     published: flag("published"),
     featured: flag("featured"),
     sales_open: flag("sales_open"),
+    title_en: text("title_en") || null,
+    subtitle_en: text("subtitle_en") || null,
+    description_en: text("description_en") || null,
   };
 }
 

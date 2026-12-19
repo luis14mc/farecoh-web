@@ -1,5 +1,8 @@
 ---
 import type { ProgramItem } from "@/data/farecoh";
+import { langFromLocals, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
 
 interface Props {
   readonly eyebrow: string;
@@ -16,7 +19,7 @@ const {
   source,
   programs,
   ctaHref = "/programas",
-  ctaLabel = "Ver catálogo académico completo",
+  ctaLabel = tr(lang, "Ver catálogo académico completo", "See the full program catalog"),
 } = Astro.props;
 
 const images: Record<string, string> = {

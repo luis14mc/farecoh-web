@@ -19,6 +19,12 @@ export const ACTIVITY_STATUS_LABELS: Record<ActivityStatus, string> = {
   rescheduled: "Reprogramada",
   cancelled: "Cancelada",
 };
+export const ACTIVITY_STATUS_LABELS_EN: Record<ActivityStatus, string> = {
+  scheduled: "Upcoming",
+  done: "Completed",
+  rescheduled: "Rescheduled",
+  cancelled: "Cancelled",
+};
 
 export const POST_CATEGORIES = ["news", "performance", "coverage", "statement", "impact"] as const;
 export type PostCategory = (typeof POST_CATEGORIES)[number];
@@ -29,6 +35,16 @@ export const POST_CATEGORY_LABELS: Record<PostCategory, string> = {
   statement: "Comunicados",
   impact: "Impacto cultural",
 };
+export const POST_CATEGORY_LABELS_EN: Record<PostCategory, string> = {
+  news: "News",
+  performance: "Musical performances",
+  coverage: "Event coverage",
+  statement: "Statements",
+  impact: "Cultural impact",
+};
+
+/** Etiquetas de categoría según idioma del sitio público. */
+export const postCategoryLabels = (lang: "es" | "en") => (lang === "en" ? POST_CATEGORY_LABELS_EN : POST_CATEGORY_LABELS);
 
 export const PUBLISH_STATUSES = ["draft", "published"] as const;
 export type PublishStatus = (typeof PUBLISH_STATUSES)[number];
@@ -178,6 +194,13 @@ export function validateProject(input: Input) {
     }),
     status: r.oneOf("status", "El estado", PUBLISH_STATUSES, "draft"),
     featured: r.bool("featured", false),
+    english: {
+      title_en: r.text("title_en", "El título en inglés", { max: 160 }),
+      tagline_en: r.text("tagline_en", "El lema en inglés", { max: 160 }),
+      summary_en: r.text("summary_en", "La descripción breve en inglés", { max: 600 }),
+      body_md_en: r.text("body_md_en", "El contenido en inglés", { max: 40_000 }),
+      region_en: r.text("region_en", "La región en inglés", { max: 120 }),
+    },
   };
 }
 export type ProjectInput = ReturnType<typeof validateProject>;
@@ -192,6 +215,10 @@ export function validateGroup(input: Input) {
     photo_media_id: r.uuid("photo_media_id", "La fotografía"),
     members_count: r.int("members_count", "La cantidad de integrantes"),
     sort_order: r.int("sort_order", "El orden") ?? 0,
+    english: {
+      name_en: r.text("name_en", "El nombre en inglés", { max: 120 }),
+      description_en: r.text("description_en", "La descripción en inglés", { max: 2000 }),
+    },
   };
 }
 export type GroupInput = ReturnType<typeof validateGroup>;
@@ -215,6 +242,9 @@ export function validateMunicipality(input: Input) {
     latitude: coord("latitude", "La latitud", 90),
     longitude: coord("longitude", "La longitud", 180),
     confirmed: r.bool("confirmed", true),
+    english: {
+      description_en: r.text("description_en", "La descripción en inglés", { max: 2000 }),
+    },
   };
 }
 export type MunicipalityInput = ReturnType<typeof validateMunicipality>;
@@ -242,6 +272,10 @@ export function validateActivity(input: Input) {
     attendees,
     artists,
     published: r.bool("published", true),
+    english: {
+      title_en: r.text("title_en", "El título en inglés", { max: 160 }),
+      notes_en: r.text("notes_en", "Las notas en inglés", { max: 1000 }),
+    },
   };
 }
 export type ActivityInput = ReturnType<typeof validateActivity>;
@@ -256,6 +290,9 @@ export function validatePost(input: Input) {
   }
   if (status === "published" && /\[(completar|pendiente|por completar)\b/i.test(body_md)) {
     throw new ProjectError("La nota todavía tiene texto marcado «[Completar…]». Complétalo o quítalo antes de publicar.");
+  }
+  if (status === "published" && /\[(completar|pendiente|por completar|complete|pending)\b/i.test(String(input.body_md_en ?? ""))) {
+    throw new ProjectError("La versión en inglés todavía tiene texto marcado «[Completar…]». Complétalo o quítalo antes de publicar.");
   }
   const links = Array.isArray(input.social_links) ? input.social_links : input.social_links == null ? [] : null;
   if (!links || links.length > 10) throw new ProjectError("Los enlaces a redes no son válidos.");
@@ -280,6 +317,11 @@ export function validatePost(input: Input) {
     }),
     status,
     published_at: r.date("published_at", "La fecha de publicación"),
+    english: {
+      title_en: r.text("title_en", "El título en inglés", { max: 180 }),
+      summary_en: r.text("summary_en", "El resumen en inglés", { max: 400 }),
+      body_md_en: r.text("body_md_en", "El contenido en inglés", { max: 60_000 }),
+    },
   };
 }
 export type PostInput = ReturnType<typeof validatePost>;
@@ -294,11 +336,14 @@ export function validateMediaMeta(input: Input) {
     post_id: r.uuid("post_id", "La noticia"),
     sort_order: r.int("sort_order", "El orden") ?? 0,
     published: r.bool("published", true),
+    english: {
+      caption_en: r.text("caption_en", "La descripción en inglés", { max: 300 }),
+    },
   };
 }
 
 /** Estado público de una actividad: si ya pasó y nadie la confirmó, no se afirma nada. */
-export function publicActivityState(status: ActivityStatus, date: string, today: string) {
-  if (status === "scheduled" && date < today) return { key: "pending", label: "Por confirmar" } as const;
-  return { key: status, label: ACTIVITY_STATUS_LABELS[status] } as const;
+export function publicActivityState(status: ActivityStatus, date: string, today: string, lang: "es" | "en" = "es") {
+  if (status === "scheduled" && date < today) return { key: "pending", label: lang === "en" ? "To be confirmed" : "Por confirmar" } as const;
+  return { key: status, label: (lang === "en" ? ACTIVITY_STATUS_LABELS_EN : ACTIVITY_STATUS_LABELS)[status] } as const;
 }

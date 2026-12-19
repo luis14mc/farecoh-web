@@ -13,31 +13,37 @@ import {
   listPosts,
 } from "@/services/projects/repository";
 import { renderMarkdown } from "@/services/projects/markdown";
-import { canPreview, formatPeriod, mediaUrl, projectPath, todayIso } from "@/services/projects/public";
+import { canPreview, formatPeriod, localizeActivity, localizePost, localizeProject, mediaUrl, projectPath, todayIso } from "@/services/projects/public";
 import { absoluteUrl } from "@/lib/seo";
+import { langFromLocals, pathFor, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
 
 const preview = await canPreview(Astro);
-const project = await getProjectBySlug(Astro.params.slug ?? "", { includeDrafts: preview });
-if (!project) return Astro.rewrite("/404");
+const rawProject = await getProjectBySlug(Astro.params.slug ?? "", { includeDrafts: preview });
+if (!rawProject) return Astro.rewrite("/404");
+const project = localizeProject(rawProject, lang);
 
 const today = todayIso();
-const [activities, groups, municipalities, posts, stats] = await Promise.all([
+const [rawActivities, groups, municipalities, rawPosts, stats] = await Promise.all([
   listActivities(project.id),
   listGroups(project.id),
   listMunicipalities(project.id),
   listPosts(project.id, { includeDrafts: preview, limit: 3 }),
   getProjectStats(project.id),
 ]);
+const activities = rawActivities.map((a) => localizeActivity(a, lang));
+const posts = rawPosts.map((p) => localizePost(p, lang));
 const upcoming = activities.filter((a) => a.activity_date >= today && a.status !== "cancelled").slice(0, 3);
-const period = formatPeriod(project.period_start, project.period_end);
+const period = formatPeriod(project.period_start, project.period_end, lang);
 const cover = mediaUrl(project.cover_media_id);
 const confirmedMunicipalities = municipalities.filter((m) => m.confirmed).length;
 const indicators = [
-  { value: stats.municipalities_visited, label: "Municipios visitados" },
-  { value: stats.activities_done, label: "Presentaciones realizadas" },
-  { value: stats.artists, label: "Artistas participantes" },
-  { value: stats.attendees, label: "Personas beneficiadas" },
-  { value: stats.photos, label: "Fotografías publicadas" },
+  { value: stats.municipalities_visited, label: tr(lang, "Municipios visitados", "Municipalities visited") },
+  { value: stats.activities_done, label: tr(lang, "Presentaciones realizadas", "Performances held") },
+  { value: stats.artists, label: tr(lang, "Artistas participantes", "Participating artists") },
+  { value: stats.attendees, label: tr(lang, "Personas beneficiadas", "People reached") },
+  { value: stats.photos, label: tr(lang, "Fotografías publicadas", "Published photos") },
 ].filter((item) => item.value);
 const groupActivities = (groupId: string) => activities.filter((a) => a.group_id === groupId && a.status !== "cancelled").length;
 const description = project.summary ?? project.tagline ?? project.title;
@@ -47,7 +53,8 @@ const jsonLd = {
   name: project.title,
   slogan: project.tagline ?? undefined,
   description,
-  url: absoluteUrl(projectPath(project.slug)),
+  url: absoluteUrl(pathFor(projectPath(project.slug), lang)),
+  inLanguage: lang,
   areaServed: project.region ?? undefined,
   startDate: project.period_start ?? undefined,
   endDate: project.period_end ?? undefined,
@@ -63,7 +70,7 @@ const jsonLd = {
   image={cover ? mediaUrl(project.cover_media_id, "og")! : undefined}
   imageAlt={project.title}
   noindex={project.status !== "published"}
-  breadcrumbs={[{ name: "Proyectos", path: "/proyectos" }, { name: project.title, path: projectPath(project.slug) }]}
+  breadcrumbs={[{ name: tr(lang, "Proyectos", "Projects"), path: "/proyectos" }, { name: project.title, path: projectPath(project.slug) }]}
   jsonLd={jsonLd}
 >
   <ProjectShell slug={project.slug} title={project.title} active="home" preview={preview}>
@@ -75,14 +82,14 @@ const jsonLd = {
         {project.tagline && <p class="pjh__tagline">{project.tagline}</p>}
         {project.summary && <p class="pjh__summary">{project.summary}</p>}
         <div class="pjh__actions">
-          <a class="pj-btn pj-btn--light" href={projectPath(project.slug, "agenda")}>Próximas presentaciones</a>
-          <a class="pj-btn pj-btn--outline-light" href={projectPath(project.slug, "noticias")}>Noticias y actividades</a>
+          <a class="pj-btn pj-btn--light" href={projectPath(project.slug, "agenda")}>{tr(lang, "Próximas presentaciones", "Upcoming performances")}</a>
+          <a class="pj-btn pj-btn--outline-light" href={projectPath(project.slug, "noticias")}>{tr(lang, "Noticias y actividades", "News and activities")}</a>
         </div>
       </div>
     </section>
 
     {project.partners.length > 0 && (
-      <section class="pj-partners" aria-label="Instituciones">
+      <section class="pj-partners" aria-label={tr(lang, "Instituciones", "Institutions")}>
         <div class="pj-wrap pj-partners__row">
           {project.partners.map((partner) => {
             const logo = mediaUrl(partner.media_id, "thumb");
@@ -96,7 +103,7 @@ const jsonLd = {
     <section class="pj-section">
       <div class="pj-wrap pj-about">
         <div>
-          <p class="pj-eyebrow">Sobre el proyecto</p>
+          <p class="pj-eyebrow">{tr(lang, "Sobre el proyecto", "About the project")}</p>
           <h2 class="pj-h2">{project.tagline ?? project.title}</h2>
         </div>
         {project.body_md && <div class="pj-prose" set:html={renderMarkdown(project.body_md)} />}
@@ -107,15 +114,15 @@ const jsonLd = {
       <div class="pj-wrap">
         <div class="pj-head">
           <div>
-            <p class="pj-eyebrow">Noticias</p>
-            <h2 class="pj-h2" style="margin:0">Notas de prensa y actividades</h2>
+            <p class="pj-eyebrow">{tr(lang, "Noticias", "News")}</p>
+            <h2 class="pj-h2" style="margin:0">{tr(lang, "Notas de prensa y actividades", "Press releases and activities")}</h2>
           </div>
-          <a class="pj-link" href={projectPath(project.slug, "noticias") + (preview ? "?vista-previa=1" : "")}>Todas las noticias</a>
+          <a class="pj-link" href={projectPath(project.slug, "noticias") + (preview ? "?vista-previa=1" : "")}>{tr(lang, "Todas las noticias", "All news")}</a>
         </div>
         {posts.length ? (
           <div class="pj-posts">{posts.map((post, index) => <PostCard post={post} projectSlug={project.slug} featured={index === 0} preview={preview} />)}</div>
         ) : (
-          <div class="pj-empty"><strong>Pronto publicaremos las primeras notas.</strong>Aquí encontrarás la cobertura de cada presentación.</div>
+          <div class="pj-empty"><strong>{tr(lang, "Pronto publicaremos las primeras notas.", "We will publish the first press releases soon.")}</strong>{tr(lang, "Aquí encontrarás la cobertura de cada presentación.", "Coverage of each performance will appear here.")}</div>
         )}
       </div>
     </section>
@@ -125,15 +132,15 @@ const jsonLd = {
       <div class="pj-wrap">
         <div class="pj-head">
           <div>
-            <p class="pj-eyebrow">Agenda</p>
-            <h2 class="pj-h2" style="margin:0">Próximas presentaciones</h2>
+            <p class="pj-eyebrow">{tr(lang, "Agenda", "Schedule")}</p>
+            <h2 class="pj-h2" style="margin:0">{tr(lang, "Próximas presentaciones", "Upcoming performances")}</h2>
           </div>
-          <a class="pj-link" href={projectPath(project.slug, "agenda")}>Ver agenda completa</a>
+          <a class="pj-link" href={projectPath(project.slug, "agenda")}>{tr(lang, "Ver agenda completa", "See full schedule")}</a>
         </div>
         {upcoming.length ? (
           <div class="pj-stack">{upcoming.map((activity) => <ActivityCard activity={activity} today={today} projectSlug={project.slug} />)}</div>
         ) : (
-          <div class="pj-empty"><strong>No hay presentaciones próximas publicadas.</strong>Consulta la agenda completa para ver el historial.</div>
+          <div class="pj-empty"><strong>{tr(lang, "No hay presentaciones próximas publicadas.", "No upcoming performances published.")}</strong>{tr(lang, "Consulta la agenda completa para ver el historial.", "See the full schedule for past performances.")}</div>
         )}
       </div>
     </section>

@@ -1,11 +1,37 @@
 import { defineMiddleware } from "astro:middleware";
 import { isAuthConfigured } from "@/lib/auth";
 import { requireAdminAccess, roleHomePath } from "@/lib/rbac";
+import { isLocalizable, localizeHtml, stripLangPrefix } from "@/i18n";
 
 const PUBLIC_ADMIN_PATHS = new Set(["/admin/login", "/admin/no-autorizado", "/admin/reset-password"]);
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
+
+  // Sitio público en inglés: /en/... se sirve con las mismas páginas y Astro.locals.lang = "en".
+  if (pathname === "/en" || pathname.startsWith("/en/")) {
+    const base = stripLangPrefix(pathname);
+    if (!isLocalizable(base)) return context.redirect(base, 301);
+    context.locals.lang = "en";
+    context.locals.basePath = base;
+    const response = await next(`${base}${context.url.search}`);
+    const location = response.headers.get("location");
+    if (location && location.startsWith("/") && isLocalizable(location)) {
+      const headers = new Headers(response.headers);
+      headers.set("location", `/en${location === "/" ? "" : location}`);
+      return new Response(response.body, { status: response.status, headers });
+    }
+    const type = response.headers.get("content-type") ?? "";
+    if (!type.includes("text/html")) return response;
+    const html = localizeHtml(await response.text());
+    const headers = new Headers(response.headers);
+    headers.delete("content-length");
+    return new Response(html, { status: response.status, headers });
+  }
+  if (!context.locals.lang) {
+    context.locals.lang = "es";
+    context.locals.basePath = pathname;
+  }
 
   const apiMatch = pathname.match(/^\/api\/admin\/(events|projects)(?:\/|$)/);
   const apiEvents = Boolean(apiMatch);

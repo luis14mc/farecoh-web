@@ -1,4 +1,8 @@
 ---
+import { langFromLocals, pick, tr } from "@/i18n";
+
+const lang = langFromLocals(Astro.locals);
+
 interface ValueItem {
   readonly title: string;
   readonly body: string;
@@ -28,7 +32,7 @@ const {
   quote,
   quoteAttribution,
   ctaHref = "/sobre-nosotros",
-  ctaLabel = "Leer más sobre nuestra historia y equipo",
+  ctaLabel = tr(lang, "Leer más sobre nuestra historia y equipo", "Read more about our story and team"),
 } = Astro.props;
 ---
 

@@ -44,6 +44,17 @@ export function ProjectTab({ project, setProject, media, setMedia }: {
           <Field label="Sobre el proyecto" hint="Propósito, acceso a la cultura, comunidades, colaboración interinstitucional.">
             <MarkdownEditor value={draft.body_md ?? ""} onChange={(v) => set("body_md", v)} images={media.filter((m) => m.kind === "photo")} rows={14} />
           </Field>
+          <div className="border-t pt-4">
+            <SectionLabel>Versión en inglés</SectionLabel>
+            <p className="mt-1 text-xs text-muted-foreground">Se muestra en farecoh.org/en. Si dejas un campo vacío, se usa el texto en español.</p>
+          </div>
+          <Field label="Nombre del proyecto en inglés"><input lang="en" className={inputClass} value={draft.title_en ?? ""} onChange={(e) => set("title_en", e.target.value || null)} /></Field>
+          <Field label="Lema en inglés"><input lang="en" className={inputClass} value={draft.tagline_en ?? ""} onChange={(e) => set("tagline_en", e.target.value || null)} /></Field>
+          <Field label="Descripción breve en inglés"><textarea lang="en" rows={3} className={textareaClass} value={draft.summary_en ?? ""} onChange={(e) => set("summary_en", e.target.value || null)} /></Field>
+          <Field label="Región en inglés"><input lang="en" className={inputClass} value={draft.region_en ?? ""} onChange={(e) => set("region_en", e.target.value || null)} /></Field>
+          <Field label="Sobre el proyecto en inglés">
+            <MarkdownEditor value={draft.body_md_en ?? ""} onChange={(v) => set("body_md_en", v || null)} images={media.filter((m) => m.kind === "photo")} rows={10} />
+          </Field>
         </CardContent></Card>
 
         <div className="space-y-4">

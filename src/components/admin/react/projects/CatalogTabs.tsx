@@ -64,6 +64,8 @@ function GroupCard({ project, group, media, setMedia, count, onSave, onDelete }:
       <div className="grid content-start gap-3">
         <Field label="Nombre"><input className={inputClass} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></Field>
         <Field label="Descripción"><textarea rows={3} className={textareaClass} value={draft.description ?? ""} onChange={(e) => setDraft({ ...draft, description: e.target.value || null })} /></Field>
+        <Field label="Nombre en inglés" hint="Vacío = se usa el español."><input lang="en" className={inputClass} value={draft.name_en ?? ""} onChange={(e) => setDraft({ ...draft, name_en: e.target.value || null })} /></Field>
+        <Field label="Descripción en inglés"><textarea lang="en" rows={2} className={textareaClass} value={draft.description_en ?? ""} onChange={(e) => setDraft({ ...draft, description_en: e.target.value || null })} /></Field>
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">{count} presentaciones en agenda</span>
           <div className="flex gap-1">
