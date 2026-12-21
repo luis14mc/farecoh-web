@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { hashPassword } from "../src/lib/auth.ts";
 import { getDbPool } from "../src/lib/db.ts";
 import { processImage } from "../src/services/projects/image.ts";
-import { applyEnglishContent } from "./english-content.ts";
+import { applyEnglishContent, ENGLISH_CLOSING } from "./english-content.ts";
 
 const PROJECT_SLUG = "navidad-de-paz-arte-y-esperanza";
 const AGENDA_LINK = `Consulta las [próximas presentaciones](/proyectos/${PROJECT_SLUG}/agenda) en la agenda del proyecto.`;
@@ -56,6 +56,54 @@ const COVERAGE = {
     paragraphs: [
       "El viernes 20 de noviembre, a las 6:00 p. m., **Navidad de Paz, Arte y Esperanza** inauguró su recorrido con una presentación musical en Chiminike, Tegucigalpa.",
       "Jóvenes músicos interpretaron un repertorio navideño con saxofones, flauta, metales y voz solista, ante un público de familias que llenó el espacio. Al terminar, muchas aprovecharon la decoración navideña para tomarse fotografías.",
+    ],
+  },
+  santaAna: {
+    municipality: "santa-ana",
+    date: "2026-12-07",
+    folder: "santa-ana",
+    slug: "la-big-band-llena-de-musica-el-parque-central-de-santa-ana",
+    title: "La Big Band llena de música el parque central de Santa Ana",
+    summary: "El lunes 7 de diciembre a las 6:30 p. m., Navidad de Paz, Arte y Esperanza llegó al parque central de Santa Ana, Francisco Morazán, con una presentación de la Big Band.",
+    paragraphs: [
+      "El lunes 7 de diciembre, a las 6:30 p. m., **Navidad de Paz, Arte y Esperanza** llegó al parque central de Santa Ana, Francisco Morazán, con una presentación musical abierta a las familias del municipio.",
+      "Los jóvenes músicos de la **Big Band** interpretaron un repertorio navideño con saxofones, clarinete, flautas, trompeta y voz solista, en un escenario rodeado por la decoración de **Navidad en mi Pueblo**. Familias completas se acercaron a escuchar y a grabar la presentación.",
+    ],
+  },
+  sabanagrande: {
+    municipality: "sabanagrande",
+    date: "2026-12-10",
+    folder: "sabanagrande",
+    slug: "la-big-band-ilumina-la-plaza-central-de-sabanagrande",
+    title: "La Big Band ilumina la Plaza Central de Sabanagrande",
+    summary: "El jueves 10 de diciembre a las 7:00 p. m., Navidad de Paz, Arte y Esperanza llevó la música de la Big Band a la Plaza Central de Sabanagrande, Francisco Morazán.",
+    paragraphs: [
+      "El jueves 10 de diciembre, a las 7:00 p. m., **Navidad de Paz, Arte y Esperanza** llegó a la Plaza Central de Sabanagrande, Francisco Morazán, con una presentación musical abierta a las familias del municipio.",
+      "Bajo las luces navideñas de la plaza, los jóvenes músicos de la **Big Band** interpretaron un repertorio navideño con saxofones, clarinetes, trompetas, guitarra, bajo y voz solista. Al terminar, el grupo recorrió la decoración de **Navidad en mi Pueblo** y se tomó una fotografía de recuerdo.",
+    ],
+  },
+  chiminikeArpas: {
+    municipality: "distrito-central",
+    date: "2026-12-11",
+    folder: "chiminike-arpas",
+    slug: "arpas-en-armonia-regresa-a-chiminike",
+    title: "Arpas en Armonía lleva la segunda presentación a Chiminike",
+    summary: "El viernes 11 de diciembre a las 6:00 p. m., Navidad de Paz, Arte y Esperanza volvió a Chiminike, Tegucigalpa, con el ensamble Arpas en Armonía.",
+    paragraphs: [
+      "El viernes 11 de diciembre, a las 6:00 p. m., **Navidad de Paz, Arte y Esperanza** regresó a Chiminike, Tegucigalpa, para su segunda presentación en el lugar.",
+      "Esta vez el escenario fue para **Arpas en Armonía**: un ensamble de arpas de distintos tamaños que interpretó un repertorio navideño ante las familias que visitaron Chiminike esa noche.",
+    ],
+  },
+  sanIgnacio: {
+    municipality: "san-ignacio",
+    date: "2026-12-12",
+    folder: "san-ignacio",
+    slug: "la-big-band-en-el-kiosko-del-parque-municipal-de-san-ignacio",
+    title: "La Big Band en el kiosko del parque municipal de San Ignacio",
+    summary: "El sábado 12 de diciembre a las 4:00 p. m., Navidad de Paz, Arte y Esperanza llegó al kiosko del parque municipal de San Ignacio, Francisco Morazán, con la Big Band.",
+    paragraphs: [
+      "El sábado 12 de diciembre, a las 4:00 p. m., **Navidad de Paz, Arte y Esperanza** llegó al kiosko del parque municipal de San Ignacio, Francisco Morazán, con una presentación musical abierta a las familias del municipio.",
+      "Los jóvenes músicos de la **Big Band** interpretaron un repertorio navideño con saxofones, flauta, corno francés, guitarra, bajo, batería y congas, mientras el parque se iluminaba con su decoración navideña.",
     ],
   },
 } satisfies Record<string, Coverage>;
@@ -147,6 +195,148 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
     name: "2026-12-19-contenido-en-ingles",
     run: (client) => applyEnglishContent(client),
   },
+  {
+    // Invitación oficial de FARECOH: Santa Ana se presentó el lunes 7 de diciembre, 6:30 p. m., parque central, Big Band.
+    name: "2026-12-21-cobertura-santa-ana",
+    run: async (client) => {
+      await client.query(
+        `UPDATE public.project_activities a
+           SET activity_date = DATE '2026-12-07', activity_time = '6:30 p. m.', venue = 'Parque central'
+         FROM public.projects p, public.project_municipalities m
+         WHERE p.id = a.project_id AND m.id = a.municipality_id AND p.slug = $1 AND m.slug = 'santa-ana'
+           AND a.activity_date IN (DATE '2026-12-05', DATE '2026-12-07')`,
+        [PROJECT_SLUG],
+      );
+      await attachInvitation(client, "santa-ana", "2026-12-07", "invitacion-santa-ana.png");
+      await addCoverage(client, COVERAGE.santaAna);
+      await publishPosts(client, [COVERAGE.santaAna.slug]);
+      const photos: Array<{ file: string; caption: string; caption_en: string }> = JSON.parse(
+        await readFile(new URL("../database/seeds/assets/santa-ana/fotos.json", import.meta.url), "utf8"),
+      );
+      for (const photo of photos) {
+        await client.query(
+          "UPDATE public.project_media SET caption_en = COALESCE(caption_en, $3) WHERE original_name = $1 AND caption = $2",
+          [photo.file, photo.caption, photo.caption_en],
+        );
+      }
+      await client.query(
+        `UPDATE public.project_posts n SET
+           title_en = COALESCE(n.title_en, $3), summary_en = COALESCE(n.summary_en, $4), body_md_en = COALESCE(n.body_md_en, $5)
+         FROM public.projects p WHERE p.id = n.project_id AND p.slug = $1 AND n.slug = $2`,
+        [
+          PROJECT_SLUG,
+          COVERAGE.santaAna.slug,
+          "The Big Band fills Santa Ana's central park with music",
+          "On Monday, December 7 at 6:30 p.m., Christmas of Peace, Art and Hope arrived at the central park in Santa Ana, Francisco Morazán, with a Big Band performance.",
+          [
+            "On Monday, December 7, at 6:30 p.m., **Christmas of Peace, Art and Hope** arrived at the central park in Santa Ana, Francisco Morazán, with a musical performance open to local families.",
+            "The young musicians of the **Big Band** played a Christmas repertoire with saxophones, clarinet, flutes, trumpet and a lead vocalist, on a stage surrounded by the **Navidad en mi Pueblo** decorations. Whole families came to listen and record the performance.",
+            ENGLISH_CLOSING,
+          ].join("\n\n"),
+        ],
+      );
+    },
+  },
+  {
+    // Invitación oficial de FARECOH: Sabanagrande, jueves 10 de diciembre, 7:00 p. m., Plaza Central, Big Band.
+    name: "2026-12-21-cobertura-sabanagrande",
+    run: async (client) => {
+      await client.query(
+        `INSERT INTO public.project_municipalities (project_id, slug, name, department, confirmed)
+         SELECT id, 'sabanagrande', 'Sabanagrande', 'Francisco Morazán', true FROM public.projects WHERE slug = $1
+         ON CONFLICT DO NOTHING`,
+        [PROJECT_SLUG],
+      );
+      await client.query(
+        `INSERT INTO public.project_activities (project_id, municipality_id, group_id, activity_date, activity_time, venue, status)
+         SELECT p.id, m.id, g.id, DATE '2026-12-10', '7:00 p. m.', 'Plaza Central', 'scheduled'
+         FROM public.projects p
+         JOIN public.project_municipalities m ON m.project_id = p.id AND m.slug = 'sabanagrande'
+         LEFT JOIN public.project_groups g ON g.project_id = p.id AND g.slug = 'big-band'
+         WHERE p.slug = $1
+           AND NOT EXISTS (SELECT 1 FROM public.project_activities a WHERE a.municipality_id = m.id AND a.activity_date = DATE '2026-12-10')`,
+        [PROJECT_SLUG],
+      );
+      await attachInvitation(client, "sabanagrande", "2026-12-10", "invitacion-sabanagrande.png");
+      await addCoverage(client, COVERAGE.sabanagrande);
+      await publishPosts(client, [COVERAGE.sabanagrande.slug]);
+      await translateCoverage(client, COVERAGE.sabanagrande, {
+        title: "The Big Band lights up Sabanagrande's Central Plaza",
+        summary: "On Thursday, December 10 at 7:00 p.m., Christmas of Peace, Art and Hope brought the Big Band's music to the Central Plaza in Sabanagrande, Francisco Morazán.",
+        paragraphs: [
+          "On Thursday, December 10, at 7:00 p.m., **Christmas of Peace, Art and Hope** arrived at the Central Plaza in Sabanagrande, Francisco Morazán, with a musical performance open to local families.",
+          "Under the plaza's Christmas lights, the young musicians of the **Big Band** played a Christmas repertoire with saxophones, clarinets, trumpets, guitar, bass and a lead vocalist. Afterwards, the group walked through the **Navidad en mi Pueblo** decorations and took a souvenir photo.",
+        ],
+      });
+    },
+  },
+  {
+    // Invitación oficial de FARECOH: segunda presentación en Chiminike, viernes 11 de diciembre, 6:00 p. m., Arpas en Armonía.
+    name: "2026-12-21-cobertura-chiminike-arpas",
+    run: async (client) => {
+      await client.query(
+        `INSERT INTO public.project_activities (project_id, municipality_id, group_id, activity_date, activity_time, venue, status)
+         SELECT p.id, m.id, g.id, DATE '2026-12-11', '6:00 p. m.', 'Chiminike', 'scheduled'
+         FROM public.projects p
+         JOIN public.project_municipalities m ON m.project_id = p.id AND m.slug = 'distrito-central'
+         LEFT JOIN public.project_groups g ON g.project_id = p.id AND g.slug = 'arpas-en-armonia'
+         WHERE p.slug = $1
+           AND NOT EXISTS (SELECT 1 FROM public.project_activities a WHERE a.municipality_id = m.id AND a.activity_date = DATE '2026-12-11')`,
+        [PROJECT_SLUG],
+      );
+      await attachInvitation(client, "distrito-central", "2026-12-11", "invitacion-chiminike-arpas.png");
+      await addCoverage(client, COVERAGE.chiminikeArpas);
+      await publishPosts(client, [COVERAGE.chiminikeArpas.slug]);
+      await translateCoverage(client, COVERAGE.chiminikeArpas, {
+        title: "Arpas en Armonía brings the second performance to Chiminike",
+        summary: "On Friday, December 11 at 6:00 p.m., Christmas of Peace, Art and Hope returned to Chiminike, Tegucigalpa, with the Arpas en Armonía harp ensemble.",
+        paragraphs: [
+          "On Friday, December 11, at 6:00 p.m., **Christmas of Peace, Art and Hope** returned to Chiminike, Tegucigalpa, for its second performance at the venue.",
+          "This time the stage belonged to **Arpas en Armonía**, a harp ensemble with instruments of different sizes that played a Christmas repertoire for the families visiting Chiminike that evening.",
+        ],
+      });
+    },
+  },
+  {
+    // Invitación oficial de FARECOH: San Ignacio, sábado 12 de diciembre, 4:00 p. m., kiosko del parque municipal, Big Band.
+    name: "2026-12-21-cobertura-san-ignacio",
+    run: async (client) => {
+      await client.query(
+        `UPDATE public.project_activities a SET activity_time = '4:00 p. m.', venue = 'Kiosko del parque municipal'
+         FROM public.projects p, public.project_municipalities m
+         WHERE p.id = a.project_id AND m.id = a.municipality_id AND p.slug = $1 AND m.slug = 'san-ignacio'
+           AND a.activity_date = DATE '2026-12-12'`,
+        [PROJECT_SLUG],
+      );
+      await attachInvitation(client, "san-ignacio", "2026-12-12", "invitacion-san-ignacio.png");
+      await addCoverage(client, COVERAGE.sanIgnacio);
+      await publishPosts(client, [COVERAGE.sanIgnacio.slug]);
+      await translateCoverage(client, COVERAGE.sanIgnacio, {
+        title: "The Big Band at the municipal park gazebo in San Ignacio",
+        summary: "On Saturday, December 12 at 4:00 p.m., Christmas of Peace, Art and Hope arrived at the municipal park gazebo in San Ignacio, Francisco Morazán, with the Big Band.",
+        paragraphs: [
+          "On Saturday, December 12, at 4:00 p.m., **Christmas of Peace, Art and Hope** arrived at the municipal park gazebo in San Ignacio, Francisco Morazán, with a musical performance open to local families.",
+          "The young musicians of the **Big Band** played a Christmas repertoire with saxophones, flute, French horn, guitar, bass, drums and congas, as the park lit up with its Christmas decorations.",
+        ],
+      });
+    },
+  },
+  {
+    // Las notas cargadas el mismo día se ordenan por fecha de la presentación (la más reciente primero).
+    name: "2026-12-21-orden-notas-diciembre",
+    run: async (client) => {
+      await client.query(
+        `WITH ranked AS (
+           SELECT n.id, row_number() OVER (ORDER BY n.activity_date DESC) AS position
+           FROM public.project_posts n JOIN public.projects p ON p.id = n.project_id
+           WHERE p.slug = $1 AND n.slug = ANY($2::text[]) AND n.status = 'published'
+         )
+         UPDATE public.project_posts n SET published_at = now() - (ranked.position * interval '1 minute')
+         FROM ranked WHERE ranked.id = n.id`,
+        [PROJECT_SLUG, [COVERAGE.santaAna.slug, COVERAGE.sabanagrande.slug, COVERAGE.chiminikeArpas.slug, COVERAGE.sanIgnacio.slug]],
+      );
+    },
+  },
 ];
 
 const { values } = parseArgs({ options: { operational: { type: "boolean" } } });
@@ -211,6 +401,28 @@ try {
 }
 
 /** Adjunta las invitaciones oficiales solo al crear el proyecto (nunca las repone después). */
+/** Adjunta la invitación oficial a la actividad de un municipio y fecha (si aún no tiene). */
+async function attachInvitation(client: import("pg").PoolClient, municipality: string, date: string, file: string) {
+  const image = await processImage(await readFile(new URL(`../database/seeds/assets/${file}`, import.meta.url)), "invitation");
+  const { rows } = await client.query<{ id: string }>(
+    `WITH target AS (
+       SELECT a.id AS activity_id, a.project_id, a.municipality_id
+       FROM public.project_activities a
+       JOIN public.project_municipalities m ON m.id = a.municipality_id
+       JOIN public.projects p ON p.id = a.project_id
+       WHERE p.slug = $1 AND m.slug = $2 AND a.activity_date = $3::date AND a.invitation_media_id IS NULL
+       LIMIT 1
+     )
+     INSERT INTO public.project_media
+       (project_id, kind, width, height, bytes, thumb, original_name, municipality_id, activity_id, caption, caption_en, credit, uploaded_by)
+     SELECT project_id, 'invitation', $4, $5, $6, $7, $8, municipality_id, activity_id, 'Arte oficial de invitación', 'Official invitation artwork', 'FARECOH', 'seed'
+     FROM target
+     RETURNING id, activity_id`,
+    [PROJECT_SLUG, municipality, date, image.width, image.height, image.bytes, image.thumb, file],
+  );
+  if (rows[0]) await client.query("UPDATE public.project_activities SET invitation_media_id = $1 WHERE id = $2", [rows[0].id, rows[0].activity_id]);
+}
+
 async function attachInvitations(client: import("pg").PoolClient) {
   const invitations = [
     { municipality: "santa-lucia", date: "2026-11-27", file: "invitacion-santa-lucia.jpg" },
@@ -406,5 +618,29 @@ async function attachCover(client: import("pg").PoolClient) {
      )
      UPDATE public.projects p SET cover_media_id = media.id FROM media WHERE p.id = media.project_id`,
     [image.width, image.height, image.bytes, image.thumb],
+  );
+}
+
+/** Guarda la versión en inglés de una cobertura (nota y pies de foto de fotos.json), sin pisar lo editado. */
+async function translateCoverage(
+  client: import("pg").PoolClient,
+  coverage: Coverage,
+  en: { title: string; summary: string; paragraphs: string[] },
+) {
+  const photos: Array<{ file: string; caption: string; caption_en?: string }> = JSON.parse(
+    await readFile(new URL(`../database/seeds/assets/${coverage.folder}/fotos.json`, import.meta.url), "utf8"),
+  );
+  for (const photo of photos) {
+    if (!photo.caption_en) continue;
+    await client.query(
+      "UPDATE public.project_media SET caption_en = COALESCE(caption_en, $3) WHERE original_name = $1 AND caption = $2",
+      [photo.file, photo.caption, photo.caption_en],
+    );
+  }
+  await client.query(
+    `UPDATE public.project_posts n SET
+       title_en = COALESCE(n.title_en, $3), summary_en = COALESCE(n.summary_en, $4), body_md_en = COALESCE(n.body_md_en, $5)
+     FROM public.projects p WHERE p.id = n.project_id AND p.slug = $1 AND n.slug = $2`,
+    [PROJECT_SLUG, coverage.slug, en.title, en.summary, [...en.paragraphs, ENGLISH_CLOSING].join("\n\n")],
   );
 }
