@@ -130,6 +130,18 @@ const COVERAGE = {
       "Con voz, guitarra, bajo y batería, el **Trío Jazz** interpretó un repertorio navideño rodeado de las luces de **Navidad en mi Pueblo**.",
     ],
   },
+  cantarranas: {
+    municipality: "cantarranas",
+    date: "2026-12-13",
+    folder: "cantarranas",
+    slug: "arpas-en-armonia-en-la-plaza-central-de-cantarranas",
+    title: "Arpas en Armonía en la Plaza Central de Cantarranas",
+    summary: "El domingo 13 de diciembre a las 3:00 p. m., Navidad de Paz, Arte y Esperanza llevó el ensamble Arpas en Armonía a la Plaza Central de Cantarranas, Francisco Morazán.",
+    paragraphs: [
+      "El domingo 13 de diciembre, a las 3:00 p. m., **Navidad de Paz, Arte y Esperanza** llegó a la Plaza Central de Cantarranas, Francisco Morazán, con una presentación musical abierta a las familias del municipio.",
+      "El ensamble **Arpas en Armonía** interpretó un repertorio navideño con arpas de distintos tamaños y voz, en una tarde de **Navidad en mi Pueblo** en la plaza.",
+    ],
+  },
 } satisfies Record<string, Coverage>;
 
 /**
@@ -421,6 +433,30 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
         paragraphs: [
           "On Tuesday, December 8, at 7:30 p.m., **Christmas of Peace, Art and Hope** arrived at the Catholic church in Tatumbla, Francisco Morazán, with a musical performance open to local families.",
           "With vocals, guitar, bass and drums, the **Jazz Trio** played a Christmas repertoire surrounded by the **Navidad en mi Pueblo** lights.",
+        ],
+      });
+    },
+  },
+  {
+    // Invitación oficial de FARECOH: Cantarranas, domingo 13 de diciembre, 3:00 p. m., Plaza Central, Arpas en Armonía.
+    name: "2026-12-21-cobertura-cantarranas",
+    run: async (client) => {
+      await client.query(
+        `UPDATE public.project_activities a SET activity_time = '3:00 p. m.', venue = 'Plaza Central'
+         FROM public.projects p, public.project_municipalities m
+         WHERE p.id = a.project_id AND m.id = a.municipality_id AND p.slug = $1 AND m.slug = 'cantarranas'
+           AND a.activity_date = DATE '2026-12-13'`,
+        [PROJECT_SLUG],
+      );
+      await attachInvitation(client, "cantarranas", "2026-12-13", "invitacion-cantarranas.png");
+      await addCoverage(client, COVERAGE.cantarranas);
+      await publishPosts(client, [COVERAGE.cantarranas.slug]);
+      await translateCoverage(client, COVERAGE.cantarranas, {
+        title: "Arpas en Armonía at Cantarranas' Central Plaza",
+        summary: "On Sunday, December 13 at 3:00 p.m., Christmas of Peace, Art and Hope brought the Arpas en Armonía harp ensemble to the Central Plaza in Cantarranas, Francisco Morazán.",
+        paragraphs: [
+          "On Sunday, December 13, at 3:00 p.m., **Christmas of Peace, Art and Hope** arrived at the Central Plaza in Cantarranas, Francisco Morazán, with a musical performance open to local families.",
+          "The **Arpas en Armonía** ensemble played a Christmas repertoire with harps of different sizes and voice, on a **Navidad en mi Pueblo** afternoon in the plaza.",
         ],
       });
     },
