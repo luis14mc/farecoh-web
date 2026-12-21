@@ -154,6 +154,18 @@ const COVERAGE = {
       "Los jóvenes músicos de la **Big Band** interpretaron un repertorio navideño con flautas, saxofones, clarinetes, trompetas, corno francés y bajo, y cerraron la jornada con una fotografía de grupo.",
     ],
   },
+  sanJuancito: {
+    municipality: "san-juancito",
+    date: "2026-12-13",
+    folder: "san-juancito",
+    slug: "arpas-en-armonia-en-el-centro-cultural-el-crisol-de-san-juancito",
+    title: "Arpas en Armonía en el Centro Cultural El Crisol de San Juancito",
+    summary: "El domingo 13 de diciembre a las 10:00 a. m., Navidad de Paz, Arte y Esperanza llevó el ensamble Arpas en Armonía al auditorio del Centro Cultural El Crisol, en San Juancito.",
+    paragraphs: [
+      "El domingo 13 de diciembre, a las 10:00 a. m., **Navidad de Paz, Arte y Esperanza** llegó a la comunidad de San Juancito con una presentación en el auditorio del **Centro Cultural El Crisol**.",
+      "El ensamble **Arpas en Armonía** interpretó un repertorio navideño con arpas de distintos tamaños y voz. La visita incluyó un recorrido por el taller de vidrio y las obras expuestas en El Crisol.",
+    ],
+  },
 } satisfies Record<string, Coverage>;
 
 /**
@@ -511,6 +523,38 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
          FROM public.projects p WHERE p.id = n.project_id AND p.slug = $1 AND n.slug = $2`,
         [PROJECT_SLUG, COVERAGE.mariaAuxiliadora.slug, COVERAGE.cantarranas.slug],
       );
+    },
+  },
+  {
+    // Invitación oficial de FARECOH: San Juancito, domingo 13 de diciembre, 10:00 a. m., auditorio del Centro Cultural El Crisol, Arpas en Armonía.
+    name: "2026-12-21-cobertura-san-juancito",
+    run: async (client) => {
+      await client.query(
+        `UPDATE public.project_activities a SET activity_time = '10:00 a. m.', venue = 'Auditorio del Centro Cultural El Crisol'
+         FROM public.projects p, public.project_municipalities m
+         WHERE p.id = a.project_id AND m.id = a.municipality_id AND p.slug = $1 AND m.slug = 'san-juancito'
+           AND a.activity_date = DATE '2026-12-13'`,
+        [PROJECT_SLUG],
+      );
+      await attachInvitation(client, "san-juancito", "2026-12-13", "invitacion-san-juancito.png");
+      await addCoverage(client, COVERAGE.sanJuancito);
+      await publishPosts(client, [COVERAGE.sanJuancito.slug]);
+      // Fue la primera presentación del 13 de diciembre: queda debajo de Cantarranas.
+      await client.query(
+        `UPDATE public.project_posts n SET published_at = (
+           SELECT x.published_at - interval '30 seconds' FROM public.project_posts x
+           WHERE x.project_id = n.project_id AND x.slug = $3)
+         FROM public.projects p WHERE p.id = n.project_id AND p.slug = $1 AND n.slug = $2`,
+        [PROJECT_SLUG, COVERAGE.sanJuancito.slug, COVERAGE.cantarranas.slug],
+      );
+      await translateCoverage(client, COVERAGE.sanJuancito, {
+        title: "Arpas en Armonía at El Crisol Cultural Center in San Juancito",
+        summary: "On Sunday, December 13 at 10:00 a.m., Christmas of Peace, Art and Hope brought the Arpas en Armonía harp ensemble to the auditorium of El Crisol Cultural Center in San Juancito.",
+        paragraphs: [
+          "On Sunday, December 13, at 10:00 a.m., **Christmas of Peace, Art and Hope** arrived in the community of San Juancito with a performance in the auditorium of **El Crisol Cultural Center**.",
+          "The **Arpas en Armonía** ensemble played a Christmas repertoire with harps of different sizes and voice. The visit included a tour of El Crisol's glass workshop and the artworks on display.",
+        ],
+      });
     },
   },
 ];
