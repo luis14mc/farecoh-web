@@ -500,6 +500,19 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
       });
     },
   },
+  {
+    // María Auxiliadora (13 dic., 5:00 p. m.) va encima de Cantarranas (13 dic., 3:00 p. m.).
+    name: "2026-12-21-orden-13-diciembre",
+    run: async (client) => {
+      await client.query(
+        `UPDATE public.project_posts n SET published_at = (
+           SELECT x.published_at + interval '30 seconds' FROM public.project_posts x
+           WHERE x.project_id = n.project_id AND x.slug = $3)
+         FROM public.projects p WHERE p.id = n.project_id AND p.slug = $1 AND n.slug = $2`,
+        [PROJECT_SLUG, COVERAGE.mariaAuxiliadora.slug, COVERAGE.cantarranas.slug],
+      );
+    },
+  },
 ];
 
 const { values } = parseArgs({ options: { operational: { type: "boolean" } } });
