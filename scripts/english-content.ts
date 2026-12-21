@@ -4,7 +4,7 @@
  * nunca sobrescribe lo que el equipo haya escrito en el admin.
  */
 const PROJECT = "navidad-de-paz-arte-y-esperanza";
-const CLOSING = `## Art brings us together this Christmas
+export const ENGLISH_CLOSING = `## Art brings us together this Christmas
 
 Christmas of Peace, Art and Hope is a cultural initiative by FARECOH in collaboration with Honduras' Ministry of Cultures, Arts and Heritage of the Peoples (SECAPPH), bringing musical performances to municipalities in Francisco Morazán during the Christmas season.
 
@@ -50,7 +50,7 @@ export const POSTS_EN: Record<string, { title_en: string; summary_en: string; bo
 
 Surrounded by the square's Christmas lights, the campaign's **Jazz Trio** played a repertoire with vocals, electric guitar, bass and drums. Municipal authorities and representatives of the initiative took part and shared a few words with the audience.
 
-${CLOSING}`,
+${ENGLISH_CLOSING}`,
   },
   "navidad-de-paz-arte-y-esperanza-llega-a-valle-de-angeles": {
     title_en: "Christmas of Peace, Art and Hope arrives in Valle de Ángeles",
@@ -60,7 +60,7 @@ ${CLOSING}`,
 
 On the covered stage, the campaign's **Jazz Trio**, wearing project T-shirts, played a repertoire with vocals, electric guitar, bass and drums, next to the initiative's official banner.
 
-${CLOSING}`,
+${ENGLISH_CLOSING}`,
   },
   "inauguracion-de-navidad-de-paz-arte-y-esperanza-en-chiminike": {
     title_en: "Christmas of Peace, Art and Hope opens at Chiminike",
@@ -70,7 +70,7 @@ ${CLOSING}`,
 
 The young musicians of the **Latin Band** played a Christmas repertoire with saxophones, flute, brass and a lead vocalist, before a crowd of families that filled the venue. Afterwards, many stayed to take photos with the Christmas decorations.
 
-${CLOSING}`,
+${ENGLISH_CLOSING}`,
   },
 };
 
