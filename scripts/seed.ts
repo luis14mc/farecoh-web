@@ -142,6 +142,18 @@ const COVERAGE = {
       "El ensamble **Arpas en Armonía** interpretó un repertorio navideño con arpas de distintos tamaños y voz, en una tarde de **Navidad en mi Pueblo** en la plaza.",
     ],
   },
+  mariaAuxiliadora: {
+    municipality: "distrito-central",
+    date: "2026-12-13",
+    folder: "maria-auxiliadora",
+    slug: "la-big-band-en-la-parroquia-maria-auxiliadora",
+    title: "La Big Band en la Parroquia María Auxiliadora de Comayagüela",
+    summary: "El domingo 13 de diciembre a las 5:00 p. m., Navidad de Paz, Arte y Esperanza llevó la Big Band a la Parroquia María Auxiliadora, en Comayagüela.",
+    paragraphs: [
+      "El domingo 13 de diciembre, a las 5:00 p. m., **Navidad de Paz, Arte y Esperanza** llegó a la Parroquia María Auxiliadora, en Comayagüela, con una presentación musical abierta a la comunidad.",
+      "Los jóvenes músicos de la **Big Band** interpretaron un repertorio navideño con flautas, saxofones, clarinetes, trompetas, corno francés y bajo, y cerraron la jornada con una fotografía de grupo.",
+    ],
+  },
 } satisfies Record<string, Coverage>;
 
 /**
@@ -457,6 +469,33 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
         paragraphs: [
           "On Sunday, December 13, at 3:00 p.m., **Christmas of Peace, Art and Hope** arrived at the Central Plaza in Cantarranas, Francisco Morazán, with a musical performance open to local families.",
           "The **Arpas en Armonía** ensemble played a Christmas repertoire with harps of different sizes and voice, on a **Navidad en mi Pueblo** afternoon in the plaza.",
+        ],
+      });
+    },
+  },
+  {
+    // Invitación oficial de FARECOH: Parroquia María Auxiliadora, Comayagüela, domingo 13 de diciembre, 5:00 p. m., Big Band.
+    name: "2026-12-21-cobertura-maria-auxiliadora",
+    run: async (client) => {
+      await client.query(
+        `INSERT INTO public.project_activities (project_id, municipality_id, group_id, activity_date, activity_time, venue, status)
+         SELECT p.id, m.id, g.id, DATE '2026-12-13', '5:00 p. m.', 'Parroquia María Auxiliadora, Comayagüela', 'scheduled'
+         FROM public.projects p
+         JOIN public.project_municipalities m ON m.project_id = p.id AND m.slug = 'distrito-central'
+         LEFT JOIN public.project_groups g ON g.project_id = p.id AND g.slug = 'big-band'
+         WHERE p.slug = $1
+           AND NOT EXISTS (SELECT 1 FROM public.project_activities a WHERE a.municipality_id = m.id AND a.activity_date = DATE '2026-12-13')`,
+        [PROJECT_SLUG],
+      );
+      await attachInvitation(client, "distrito-central", "2026-12-13", "invitacion-maria-auxiliadora.png");
+      await addCoverage(client, COVERAGE.mariaAuxiliadora);
+      await publishPosts(client, [COVERAGE.mariaAuxiliadora.slug]);
+      await translateCoverage(client, COVERAGE.mariaAuxiliadora, {
+        title: "The Big Band at María Auxiliadora Parish in Comayagüela",
+        summary: "On Sunday, December 13 at 5:00 p.m., Christmas of Peace, Art and Hope brought the Big Band to María Auxiliadora Parish in Comayagüela.",
+        paragraphs: [
+          "On Sunday, December 13, at 5:00 p.m., **Christmas of Peace, Art and Hope** arrived at María Auxiliadora Parish in Comayagüela with a musical performance open to the community.",
+          "The young musicians of the **Big Band** played a Christmas repertoire with flutes, saxophones, clarinets, trumpets, French horn and bass, and closed the evening with a group photo.",
         ],
       });
     },
