@@ -178,6 +178,18 @@ const COVERAGE = {
       "Bajo la decoración navideña del paseo se presentaron la **Big Band**, con flautas, clarinetes, saxofones, trompeta y corno francés, y el **Trío Jazz**, con voz, guitarra, bajo, congas y batería.",
     ],
   },
+  jalaca: {
+    municipality: "jalaca",
+    date: "2026-12-18",
+    folder: "jalaca",
+    slug: "la-big-band-en-el-parque-central-de-jalaca",
+    title: "La Big Band en el parque central de Jalaca, Talanga",
+    summary: "El viernes 18 de diciembre a las 5:00 p. m., Navidad de Paz, Arte y Esperanza llevó la Big Band al parque central de la comunidad de Jalaca, en Talanga.",
+    paragraphs: [
+      "El viernes 18 de diciembre, a las 5:00 p. m., **Navidad de Paz, Arte y Esperanza** llegó al parque central de la comunidad de Jalaca, en Talanga, Francisco Morazán, con una presentación musical abierta a las familias.",
+      "La **Big Band** interpretó un repertorio navideño con flautas, clarinetes, saxofones, bajo y batería, acompañada por arpas, ante el público que llenó el parque.",
+    ],
+  },
 } satisfies Record<string, Coverage>;
 
 /**
@@ -619,6 +631,30 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
         paragraphs: [
           "On Sunday, December 20, at 3:00 p.m., **Christmas of Peace, Art and Hope** arrived at Paseo Las Sombrillas in La Merced, in the municipality of La Libertad, with a musical performance open to families.",
           "Under the Christmas decorations, the **Big Band** played with flutes, clarinets, saxophones, trumpet and French horn, and the **Jazz Trio** performed with vocals, guitar, bass, congas and drums.",
+        ],
+      });
+    },
+  },
+  {
+    // Fotos de Jalaca, Talanga (viernes 18 de diciembre, 5:00 p. m., Parque Central, Big Band).
+    name: "2026-12-21-cobertura-jalaca-fotos",
+    run: async (client) => {
+      await addCoverage(client, COVERAGE.jalaca);
+      await publishPosts(client, [COVERAGE.jalaca.slug]);
+      // Debajo de La Libertad (20 dic.).
+      await client.query(
+        `UPDATE public.project_posts n SET published_at = (
+           SELECT x.published_at - interval '30 seconds' FROM public.project_posts x
+           WHERE x.project_id = n.project_id AND x.slug = $3)
+         FROM public.projects p WHERE p.id = n.project_id AND p.slug = $1 AND n.slug = $2`,
+        [PROJECT_SLUG, COVERAGE.jalaca.slug, COVERAGE.laLibertad.slug],
+      );
+      await translateCoverage(client, COVERAGE.jalaca, {
+        title: "The Big Band at the central park of Jalaca, Talanga",
+        summary: "On Friday, December 18 at 5:00 p.m., Christmas of Peace, Art and Hope brought the Big Band to the central park of the Jalaca community in Talanga.",
+        paragraphs: [
+          "On Friday, December 18, at 5:00 p.m., **Christmas of Peace, Art and Hope** arrived at the central park of the Jalaca community in Talanga, Francisco Morazán, with a musical performance open to families.",
+          "The **Big Band** played a Christmas repertoire with flutes, clarinets, saxophones, bass and drums, joined by harps, before an audience that filled the park.",
         ],
       });
     },
