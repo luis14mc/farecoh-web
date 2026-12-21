@@ -316,6 +316,7 @@ export function validatePost(input: Input) {
       };
     }),
     status,
+    pinned: input.pinned === true,
     published_at: r.date("published_at", "La fecha de publicación"),
     english: {
       title_en: r.text("title_en", "El título en inglés", { max: 180 }),

@@ -111,6 +111,7 @@ export interface Post {
   activity_date: string | null;
   author: string;
   social_links: Array<{ network: string; url: string }>;
+  pinned: boolean;
   status: PublishStatus;
   published_at: string | null;
   updated_at: string;
@@ -381,7 +382,7 @@ export function saveActivity(projectId: string, id: string | null, input: Activi
 const postSelect = `SELECT n.id, n.project_id, n.slug, n.title, n.summary, n.body_md,
     n.title_en, n.summary_en, n.body_md_en, n.category, n.cover_media_id,
     n.municipality_id, m.name AS municipality_name, n.activity_id, n.activity_date::text AS activity_date, n.author,
-    n.social_links, n.status, n.published_at, n.updated_at,
+    n.social_links, n.status, n.pinned, n.published_at, n.updated_at,
     (SELECT count(*)::int FROM public.project_media pm WHERE pm.post_id = n.id AND pm.kind = 'photo' AND pm.published) AS photo_count
   FROM public.project_posts n
   LEFT JOIN public.project_municipalities m ON m.id = n.municipality_id`;
@@ -390,7 +391,7 @@ export function listPosts(projectId: string, { includeDrafts = false, category =
   return queryRows<Post>(
     `${postSelect} WHERE n.project_id = $1 AND ($2 OR (n.status = 'published' AND n.published_at <= now()))
        AND ($3::text IS NULL OR n.category = $3)
-     ORDER BY n.published_at DESC NULLS FIRST, n.updated_at DESC LIMIT $4`,
+     ORDER BY n.pinned DESC, n.published_at DESC NULLS FIRST, n.updated_at DESC LIMIT $4`,
     [projectId, includeDrafts, category, limit],
   );
 }
@@ -401,7 +402,7 @@ export function listLatestPublishedPosts(limit = 3) {
     `SELECT q.*, p.slug AS project_slug, p.title AS project_title, p.title_en AS project_title_en
      FROM (${postSelect} WHERE n.status = 'published' AND n.published_at <= now()) q
      JOIN public.projects p ON p.id = q.project_id AND p.status = 'published'
-     ORDER BY q.published_at DESC LIMIT $1`,
+     ORDER BY q.pinned DESC, q.published_at DESC LIMIT $1`,
     [limit],
   );
 }
@@ -451,6 +452,7 @@ export function savePost(projectId: string, id: string | null, input: PostInput,
         );
     if (!rows[0]) throw new ProjectError("Noticia no encontrada.", 404);
     await saveEnglish(client, "project_posts", rows[0].id, input.english);
+    await client.query("UPDATE public.project_posts SET pinned = $1 WHERE id = $2", [input.pinned, rows[0].id]);
     if (input.cover_media_id) {
       await client.query("UPDATE public.project_media SET post_id = COALESCE(post_id, $1) WHERE id = $2 AND project_id = $3", [rows[0].id, input.cover_media_id, projectId]);
     }
