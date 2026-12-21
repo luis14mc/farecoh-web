@@ -118,6 +118,18 @@ const COVERAGE = {
       "Frente a la iglesia y entre las luces de **Navidad en mi Pueblo**, los jóvenes músicos de la **Big Band** interpretaron un repertorio navideño con flautas, clarinetes, saxofones, corno francés, batería y voz solista.",
     ],
   },
+  tatumbla: {
+    municipality: "tatumbla",
+    date: "2026-12-08",
+    folder: "tatumbla",
+    slug: "el-trio-jazz-lleva-la-navidad-a-tatumbla",
+    title: "El Trío Jazz lleva la Navidad a Tatumbla",
+    summary: "El martes 8 de diciembre a las 7:30 p. m., Navidad de Paz, Arte y Esperanza llegó a la Iglesia Católica de Tatumbla, Francisco Morazán, con el Trío Jazz.",
+    paragraphs: [
+      "El martes 8 de diciembre, a las 7:30 p. m., **Navidad de Paz, Arte y Esperanza** llegó a la Iglesia Católica de Tatumbla, Francisco Morazán, con una presentación musical abierta a las familias del municipio.",
+      "Con voz, guitarra, bajo y batería, el **Trío Jazz** interpretó un repertorio navideño rodeado de las luces de **Navidad en mi Pueblo**.",
+    ],
+  },
 } satisfies Record<string, Coverage>;
 
 /**
@@ -377,6 +389,38 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
         paragraphs: [
           "On Saturday, December 5, at 7:30 p.m., **Christmas of Peace, Art and Hope** arrived at the central park in Ojojona, Francisco Morazán, with a musical performance open to local families.",
           "In front of the church and among the **Navidad en mi Pueblo** lights, the young musicians of the **Big Band** played a Christmas repertoire with flutes, clarinets, saxophones, French horn, drums and a lead vocalist.",
+        ],
+      });
+    },
+  },
+  {
+    // Invitación oficial de FARECOH: Tatumbla, martes 8 de diciembre, 7:30 p. m., Iglesia Católica, Trío Jazz.
+    name: "2026-12-21-cobertura-tatumbla",
+    run: async (client) => {
+      await client.query(
+        `UPDATE public.project_activities a SET activity_time = '7:30 p. m.', venue = 'Iglesia Católica'
+         FROM public.projects p, public.project_municipalities m
+         WHERE p.id = a.project_id AND m.id = a.municipality_id AND p.slug = $1 AND m.slug = 'tatumbla'
+           AND a.activity_date = DATE '2026-12-08'`,
+        [PROJECT_SLUG],
+      );
+      await attachInvitation(client, "tatumbla", "2026-12-08", "invitacion-tatumbla.png");
+      await addCoverage(client, COVERAGE.tatumbla);
+      await publishPosts(client, [COVERAGE.tatumbla.slug]);
+      // Entre Santa Ana (7 dic.) y Sabanagrande (10 dic.) en el listado.
+      await client.query(
+        `UPDATE public.project_posts n SET published_at = (
+           SELECT x.published_at + interval '30 seconds' FROM public.project_posts x
+           WHERE x.project_id = n.project_id AND x.slug = $3)
+         FROM public.projects p WHERE p.id = n.project_id AND p.slug = $1 AND n.slug = $2`,
+        [PROJECT_SLUG, COVERAGE.tatumbla.slug, COVERAGE.santaAna.slug],
+      );
+      await translateCoverage(client, COVERAGE.tatumbla, {
+        title: "The Jazz Trio brings Christmas to Tatumbla",
+        summary: "On Tuesday, December 8 at 7:30 p.m., Christmas of Peace, Art and Hope arrived at the Catholic church in Tatumbla, Francisco Morazán, with the Jazz Trio.",
+        paragraphs: [
+          "On Tuesday, December 8, at 7:30 p.m., **Christmas of Peace, Art and Hope** arrived at the Catholic church in Tatumbla, Francisco Morazán, with a musical performance open to local families.",
+          "With vocals, guitar, bass and drums, the **Jazz Trio** played a Christmas repertoire surrounded by the **Navidad en mi Pueblo** lights.",
         ],
       });
     },
