@@ -166,6 +166,18 @@ const COVERAGE = {
       "El ensamble **Arpas en Armonía** interpretó un repertorio navideño con arpas de distintos tamaños y voz. La visita incluyó un recorrido por el taller de vidrio y las obras expuestas en El Crisol.",
     ],
   },
+  jalaca: {
+    municipality: "jalaca",
+    date: "2026-12-18",
+    folder: "jalaca",
+    slug: "la-big-band-en-el-parque-central-de-jalaca-talanga",
+    title: "La Big Band en el parque central de Jalaca, Talanga",
+    summary: "El viernes 18 de diciembre a las 5:00 p. m., Navidad de Paz, Arte y Esperanza llevó la Big Band al parque central de la comunidad de Jalaca, en Talanga.",
+    paragraphs: [
+      "El viernes 18 de diciembre, a las 5:00 p. m., **Navidad de Paz, Arte y Esperanza** llegó al parque central de la comunidad de Jalaca, en Talanga, Francisco Morazán, con una presentación musical abierta a las familias.",
+      "Bajo la decoración navideña del parque, los jóvenes músicos de la **Big Band** interpretaron un repertorio con flautas, clarinetes, saxofones, trompeta, corno francés, guitarra, bajo, congas, batería y voz solista.",
+    ],
+  },
 } satisfies Record<string, Coverage>;
 
 /**
@@ -553,6 +565,30 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
         paragraphs: [
           "On Sunday, December 13, at 10:00 a.m., **Christmas of Peace, Art and Hope** arrived in the community of San Juancito with a performance in the auditorium of **El Crisol Cultural Center**.",
           "The **Arpas en Armonía** ensemble played a Christmas repertoire with harps of different sizes and voice. The visit included a tour of El Crisol's glass workshop and the artworks on display.",
+        ],
+      });
+    },
+  },
+  {
+    // Invitación oficial de FARECOH: Jalaca, Talanga, viernes 18 de diciembre, 5:00 p. m., Parque Central, Big Band.
+    name: "2026-12-21-cobertura-jalaca",
+    run: async (client) => {
+      await client.query(
+        `UPDATE public.project_activities a SET activity_time = '5:00 p. m.', venue = 'Parque Central'
+         FROM public.projects p, public.project_municipalities m
+         WHERE p.id = a.project_id AND m.id = a.municipality_id AND p.slug = $1 AND m.slug = 'jalaca'
+           AND a.activity_date = DATE '2026-12-18'`,
+        [PROJECT_SLUG],
+      );
+      await attachInvitation(client, "jalaca", "2026-12-18", "invitacion-jalaca.png");
+      await addCoverage(client, COVERAGE.jalaca);
+      await publishPosts(client, [COVERAGE.jalaca.slug]);
+      await translateCoverage(client, COVERAGE.jalaca, {
+        title: "The Big Band plays the central park of Jalaca, Talanga",
+        summary: "On Friday, December 18 at 5:00 p.m., Christmas of Peace, Art and Hope brought the Big Band to the central park of the Jalaca community in Talanga.",
+        paragraphs: [
+          "On Friday, December 18, at 5:00 p.m., **Christmas of Peace, Art and Hope** arrived at the central park of the Jalaca community in Talanga, Francisco Morazán, with a musical performance open to families.",
+          "Under the park's Christmas decorations, the young musicians of the **Big Band** played a repertoire with flutes, clarinets, saxophones, trumpet, French horn, guitar, bass, congas, drums and a lead vocalist.",
         ],
       });
     },
