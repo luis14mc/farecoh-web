@@ -29,6 +29,7 @@ interface Draft {
   published_at: string;
   social_links: Array<{ network: string; url: string }>;
   status: "draft" | "published";
+  pinned: boolean;
   title_en: string;
   summary_en: string;
   body_md_en: string;
@@ -37,7 +38,7 @@ interface Draft {
 const emptyDraft = (): Draft => ({
   id: null, title: "", slug: "", summary: "", body_md: "", category: "coverage", cover_media_id: null,
   municipality_id: "", activity_id: "", activity_date: "", author: "Comunicaciones FARECOH", published_at: "",
-  social_links: [], status: "draft", title_en: "", summary_en: "", body_md_en: "",
+  social_links: [], status: "draft", pinned: false, title_en: "", summary_en: "", body_md_en: "",
 });
 
 const fromPost = (post: Post): Draft => ({
@@ -45,7 +46,7 @@ const fromPost = (post: Post): Draft => ({
   cover_media_id: post.cover_media_id, municipality_id: post.municipality_id ?? "", activity_id: post.activity_id ?? "",
   activity_date: post.activity_date ?? "", author: post.author,
   published_at: post.published_at ? new Date(post.published_at).toLocaleDateString("en-CA", { timeZone: "America/Tegucigalpa" }) : "",
-  social_links: post.social_links, status: post.status,
+  social_links: post.social_links, status: post.status, pinned: post.pinned ?? false,
   title_en: post.title_en ?? "", summary_en: post.summary_en ?? "", body_md_en: post.body_md_en ?? "",
 });
 
@@ -174,6 +175,7 @@ export function PostsTab({ project, posts, setPosts, media, setMedia, municipali
                       post.status === "published" ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-amber-50 text-amber-800 ring-amber-200")}>
                       {post.status === "published" ? "Publicada" : "Borrador"}
                     </span>
+                    {post.pinned && <span className="ml-1.5 text-xs font-medium text-muted-foreground">· Fijada</span>}
                     <p className="mt-1 text-muted-foreground">{post.status === "published" ? dateLabel(post.published_at) : `Editada ${dateLabel(post.updated_at)}`}</p>
                   </div>
                   <Button variant="ghost" size="sm" asChild>
@@ -290,6 +292,10 @@ export function PostsTab({ project, posts, setPosts, media, setMedia, municipali
                 {POST_CATEGORIES.map((c) => <option key={c} value={c}>{POST_CATEGORY_LABELS[c]}</option>)}
               </select>
             </Field>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-0.5 size-4" checked={draft.pinned} onChange={(e) => set("pinned", e.target.checked)} />
+              <span><span className="font-medium">Fijar arriba</span><span className="block text-xs text-muted-foreground">La nota aparece primero en el listado y en la portada.</span></span>
+            </label>
             <Field label="Fecha de publicación" hint="Vacía = el momento en que se publica.">
               <input type="date" className={inputClass} value={draft.published_at} onChange={(e) => set("published_at", e.target.value)} />
             </Field>

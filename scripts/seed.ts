@@ -190,6 +190,19 @@ const COVERAGE = {
       "La **Big Band** interpretó un repertorio navideño con flautas, clarinetes, saxofones, bajo y batería, acompañada por arpas, ante el público que llenó el parque.",
     ],
   },
+  clausura: {
+    municipality: "distrito-central",
+    date: "2026-12-19",
+    folder: "clausura",
+    slug: "gran-concierto-de-clausura-en-la-plaza-de-los-dolores",
+    title: "Gran Concierto de Clausura de Navidad de Paz, Arte y Esperanza en la Plaza de Los Dolores",
+    summary: "El sábado 19 de diciembre a las 3:30 p. m., la Plaza de Los Dolores, en Tegucigalpa, recibió el Gran Concierto de Clausura de Navidad de Paz, Arte y Esperanza.",
+    paragraphs: [
+      "El sábado 19 de diciembre, a las 3:30 p. m., **Navidad de Paz, Arte y Esperanza** celebró su **Gran Concierto de Clausura** en la Plaza de Los Dolores, en Tegucigalpa, con una presentación abierta al público.",
+      "Los jóvenes músicos de la campaña reunieron en un mismo escenario arpas, vientos, guitarra, bajo, batería y voces para un repertorio navideño frente a la Iglesia de Los Dolores.",
+      "Durante la jornada se entregaron reconocimientos a la **Secretaría de las Culturas, las Artes y los Patrimonios de los Pueblos de Honduras (SECAPPH)** y a la **Alcaldía Municipal del Distrito Central** por su apoyo al proyecto.",
+    ],
+  },
 } satisfies Record<string, Coverage>;
 
 /**
@@ -655,6 +668,40 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
         paragraphs: [
           "On Friday, December 18, at 5:00 p.m., **Christmas of Peace, Art and Hope** arrived at the central park of the Jalaca community in Talanga, Francisco Morazán, with a musical performance open to families.",
           "The **Big Band** played a Christmas repertoire with flutes, clarinets, saxophones, bass and drums, joined by harps, before an audience that filled the park.",
+        ],
+      });
+    },
+  },
+  {
+    // Invitación oficial de FARECOH: Gran Concierto de Clausura, sábado 19 de diciembre, 3:30 p. m., Plaza de Los Dolores.
+    // Queda fijada arriba en el listado, aunque La Libertad (20 dic.) fue un día después.
+    name: "2026-12-21-cobertura-clausura",
+    run: async (client) => {
+      await client.query(
+        `INSERT INTO public.project_activities (project_id, municipality_id, activity_date, activity_time, venue, status, title, title_en)
+         SELECT p.id, m.id, DATE '2026-12-19', '3:30 p. m.', 'Plaza de Los Dolores, Tegucigalpa', 'scheduled',
+                'Gran Concierto de Clausura', 'Grand Closing Concert'
+         FROM public.projects p
+         JOIN public.project_municipalities m ON m.project_id = p.id AND m.slug = 'distrito-central'
+         WHERE p.slug = $1
+           AND NOT EXISTS (SELECT 1 FROM public.project_activities a WHERE a.municipality_id = m.id AND a.activity_date = DATE '2026-12-19')`,
+        [PROJECT_SLUG],
+      );
+      await attachInvitation(client, "distrito-central", "2026-12-19", "invitacion-clausura.png");
+      await addCoverage(client, COVERAGE.clausura);
+      await publishPosts(client, [COVERAGE.clausura.slug]);
+      await client.query(
+        `UPDATE public.project_posts n SET pinned = true FROM public.projects p
+         WHERE p.id = n.project_id AND p.slug = $1 AND n.slug = $2`,
+        [PROJECT_SLUG, COVERAGE.clausura.slug],
+      );
+      await translateCoverage(client, COVERAGE.clausura, {
+        title: "Grand Closing Concert of Christmas of Peace, Art and Hope at Plaza de Los Dolores",
+        summary: "On Saturday, December 19 at 3:30 p.m., Plaza de Los Dolores in Tegucigalpa hosted the Grand Closing Concert of Christmas of Peace, Art and Hope.",
+        paragraphs: [
+          "On Saturday, December 19, at 3:30 p.m., **Christmas of Peace, Art and Hope** held its **Grand Closing Concert** at Plaza de Los Dolores in Tegucigalpa, with a performance open to the public.",
+          "The campaign's young musicians brought harps, winds, guitar, bass, drums and voices together on one stage for a Christmas repertoire in front of Los Dolores Church.",
+          "During the event, recognitions were presented to the **Secretariat of Cultures, Arts and Heritage of the Peoples of Honduras (SECAPPH)** and the **Municipality of the Central District** for their support of the project.",
         ],
       });
     },
