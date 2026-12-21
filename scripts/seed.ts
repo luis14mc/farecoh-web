@@ -166,16 +166,16 @@ const COVERAGE = {
       "El ensamble **Arpas en Armonía** interpretó un repertorio navideño con arpas de distintos tamaños y voz. La visita incluyó un recorrido por el taller de vidrio y las obras expuestas en El Crisol.",
     ],
   },
-  jalaca: {
-    municipality: "jalaca",
-    date: "2026-12-18",
-    folder: "jalaca",
-    slug: "la-big-band-en-el-parque-central-de-jalaca-talanga",
-    title: "La Big Band en el parque central de Jalaca, Talanga",
-    summary: "El viernes 18 de diciembre a las 5:00 p. m., Navidad de Paz, Arte y Esperanza llevó la Big Band al parque central de la comunidad de Jalaca, en Talanga.",
+  laLibertad: {
+    municipality: "la-libertad",
+    date: "2026-12-20",
+    folder: "la-libertad",
+    slug: "big-band-y-trio-jazz-en-la-libertad",
+    title: "La Big Band y el Trío Jazz en el Paseo Las Sombrillas de La Libertad",
+    summary: "El domingo 20 de diciembre a las 3:00 p. m., Navidad de Paz, Arte y Esperanza llevó la Big Band y el Trío Jazz al Paseo Las Sombrillas, en La Merced, La Libertad.",
     paragraphs: [
-      "El viernes 18 de diciembre, a las 5:00 p. m., **Navidad de Paz, Arte y Esperanza** llegó al parque central de la comunidad de Jalaca, en Talanga, Francisco Morazán, con una presentación musical abierta a las familias.",
-      "Bajo la decoración navideña del parque, los jóvenes músicos de la **Big Band** interpretaron un repertorio con flautas, clarinetes, saxofones, trompeta, corno francés, guitarra, bajo, congas, batería y voz solista.",
+      "El domingo 20 de diciembre, a las 3:00 p. m., **Navidad de Paz, Arte y Esperanza** llegó al Paseo Las Sombrillas, en La Merced, municipio de La Libertad, con una presentación musical abierta a las familias.",
+      "Bajo la decoración navideña del paseo se presentaron la **Big Band**, con flautas, clarinetes, saxofones, trompeta y corno francés, y el **Trío Jazz**, con voz, guitarra, bajo, congas y batería.",
     ],
   },
 } satisfies Record<string, Coverage>;
@@ -570,25 +570,55 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
     },
   },
   {
-    // Invitación oficial de FARECOH: Jalaca, Talanga, viernes 18 de diciembre, 5:00 p. m., Parque Central, Big Band.
-    name: "2026-12-21-cobertura-jalaca",
+    // Corrección: las fotos cargadas como Jalaca eran de La Libertad (domingo 20 de diciembre, 3:00 p. m.,
+    // Paseo Las Sombrillas, La Merced, Big Band y Trío Jazz). Jalaca (18 dic.) queda programada con su invitación.
+    name: "2026-12-21-cobertura-la-libertad",
     run: async (client) => {
+      const old = "la-big-band-en-el-parque-central-de-jalaca-talanga";
       await client.query(
-        `UPDATE public.project_activities a SET activity_time = '5:00 p. m.', venue = 'Parque Central'
+        `DELETE FROM public.project_media x USING public.project_posts n, public.projects p
+         WHERE x.post_id = n.id AND n.project_id = p.id AND p.slug = $1 AND n.slug = $2`,
+        [PROJECT_SLUG, old],
+      );
+      await client.query(
+        `DELETE FROM public.project_posts n USING public.projects p WHERE n.project_id = p.id AND p.slug = $1 AND n.slug = $2`,
+        [PROJECT_SLUG, old],
+      );
+      await client.query(
+        `UPDATE public.project_activities a SET activity_time = '5:00 p. m.', venue = 'Parque Central', status = 'scheduled'
          FROM public.projects p, public.project_municipalities m
          WHERE p.id = a.project_id AND m.id = a.municipality_id AND p.slug = $1 AND m.slug = 'jalaca'
            AND a.activity_date = DATE '2026-12-18'`,
         [PROJECT_SLUG],
       );
       await attachInvitation(client, "jalaca", "2026-12-18", "invitacion-jalaca.png");
-      await addCoverage(client, COVERAGE.jalaca);
-      await publishPosts(client, [COVERAGE.jalaca.slug]);
-      await translateCoverage(client, COVERAGE.jalaca, {
-        title: "The Big Band plays the central park of Jalaca, Talanga",
-        summary: "On Friday, December 18 at 5:00 p.m., Christmas of Peace, Art and Hope brought the Big Band to the central park of the Jalaca community in Talanga.",
+
+      await client.query(
+        `INSERT INTO public.project_municipalities (project_id, slug, name, department, confirmed)
+         SELECT id, 'la-libertad', 'La Libertad', 'Francisco Morazán', true FROM public.projects WHERE slug = $1
+         ON CONFLICT DO NOTHING`,
+        [PROJECT_SLUG],
+      );
+      await client.query(
+        `INSERT INTO public.project_activities (project_id, municipality_id, group_id, activity_date, activity_time, venue, status, notes, notes_en)
+         SELECT p.id, m.id, g.id, DATE '2026-12-20', '3:00 p. m.', 'Paseo Las Sombrillas, La Merced', 'scheduled',
+                'Big Band y Trío Jazz', 'Big Band and Jazz Trio'
+         FROM public.projects p
+         JOIN public.project_municipalities m ON m.project_id = p.id AND m.slug = 'la-libertad'
+         LEFT JOIN public.project_groups g ON g.project_id = p.id AND g.slug = 'big-band'
+         WHERE p.slug = $1
+           AND NOT EXISTS (SELECT 1 FROM public.project_activities a WHERE a.municipality_id = m.id AND a.activity_date = DATE '2026-12-20')`,
+        [PROJECT_SLUG],
+      );
+      await attachInvitation(client, "la-libertad", "2026-12-20", "invitacion-la-libertad.png");
+      await addCoverage(client, COVERAGE.laLibertad);
+      await publishPosts(client, [COVERAGE.laLibertad.slug]);
+      await translateCoverage(client, COVERAGE.laLibertad, {
+        title: "The Big Band and the Jazz Trio at Paseo Las Sombrillas in La Libertad",
+        summary: "On Sunday, December 20 at 3:00 p.m., Christmas of Peace, Art and Hope brought the Big Band and the Jazz Trio to Paseo Las Sombrillas in La Merced, La Libertad.",
         paragraphs: [
-          "On Friday, December 18, at 5:00 p.m., **Christmas of Peace, Art and Hope** arrived at the central park of the Jalaca community in Talanga, Francisco Morazán, with a musical performance open to families.",
-          "Under the park's Christmas decorations, the young musicians of the **Big Band** played a repertoire with flutes, clarinets, saxophones, trumpet, French horn, guitar, bass, congas, drums and a lead vocalist.",
+          "On Sunday, December 20, at 3:00 p.m., **Christmas of Peace, Art and Hope** arrived at Paseo Las Sombrillas in La Merced, in the municipality of La Libertad, with a musical performance open to families.",
+          "Under the Christmas decorations, the **Big Band** played with flutes, clarinets, saxophones, trumpet and French horn, and the **Jazz Trio** performed with vocals, guitar, bass, congas and drums.",
         ],
       });
     },
