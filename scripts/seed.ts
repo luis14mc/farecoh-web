@@ -106,6 +106,18 @@ const COVERAGE = {
       "Los jóvenes músicos de la **Big Band** interpretaron un repertorio navideño con saxofones, flauta, corno francés, guitarra, bajo, batería y congas, mientras el parque se iluminaba con su decoración navideña.",
     ],
   },
+  ojojona: {
+    municipality: "ojojona",
+    date: "2026-12-05",
+    folder: "ojojona",
+    slug: "la-big-band-en-el-parque-central-de-ojojona",
+    title: "La Big Band llena de música el parque central de Ojojona",
+    summary: "El sábado 5 de diciembre a las 7:30 p. m., Navidad de Paz, Arte y Esperanza llevó la Big Band al parque central de Ojojona, Francisco Morazán.",
+    paragraphs: [
+      "El sábado 5 de diciembre, a las 7:30 p. m., **Navidad de Paz, Arte y Esperanza** llegó al parque central de Ojojona, Francisco Morazán, con una presentación musical abierta a las familias del municipio.",
+      "Frente a la iglesia y entre las luces de **Navidad en mi Pueblo**, los jóvenes músicos de la **Big Band** interpretaron un repertorio navideño con flautas, clarinetes, saxofones, corno francés, batería y voz solista.",
+    ],
+  },
 } satisfies Record<string, Coverage>;
 
 /**
@@ -335,6 +347,38 @@ const CONTENT_PATCHES: Array<{ name: string; run: (client: import("pg").PoolClie
          FROM ranked WHERE ranked.id = n.id`,
         [PROJECT_SLUG, [COVERAGE.santaAna.slug, COVERAGE.sabanagrande.slug, COVERAGE.chiminikeArpas.slug, COVERAGE.sanIgnacio.slug]],
       );
+    },
+  },
+  {
+    // Invitación oficial de FARECOH: Ojojona, sábado 5 de diciembre, 7:30 p. m., parque central, Big Band.
+    name: "2026-12-21-cobertura-ojojona",
+    run: async (client) => {
+      await client.query(
+        `UPDATE public.project_activities a SET activity_time = '7:30 p. m.', venue = 'Parque central'
+         FROM public.projects p, public.project_municipalities m
+         WHERE p.id = a.project_id AND m.id = a.municipality_id AND p.slug = $1 AND m.slug = 'ojojona'
+           AND a.activity_date = DATE '2026-12-05'`,
+        [PROJECT_SLUG],
+      );
+      await attachInvitation(client, "ojojona", "2026-12-05", "invitacion-ojojona.png");
+      await addCoverage(client, COVERAGE.ojojona);
+      await publishPosts(client, [COVERAGE.ojojona.slug]);
+      // Presentación anterior a Santa Ana: queda debajo de las notas de diciembre ya publicadas.
+      await client.query(
+        `UPDATE public.project_posts n SET published_at = (
+           SELECT min(x.published_at) - interval '1 minute' FROM public.project_posts x
+           WHERE x.project_id = n.project_id AND x.slug = $3)
+         FROM public.projects p WHERE p.id = n.project_id AND p.slug = $1 AND n.slug = $2`,
+        [PROJECT_SLUG, COVERAGE.ojojona.slug, COVERAGE.santaAna.slug],
+      );
+      await translateCoverage(client, COVERAGE.ojojona, {
+        title: "The Big Band fills Ojojona's central park with music",
+        summary: "On Saturday, December 5 at 7:30 p.m., Christmas of Peace, Art and Hope brought the Big Band to the central park in Ojojona, Francisco Morazán.",
+        paragraphs: [
+          "On Saturday, December 5, at 7:30 p.m., **Christmas of Peace, Art and Hope** arrived at the central park in Ojojona, Francisco Morazán, with a musical performance open to local families.",
+          "In front of the church and among the **Navidad en mi Pueblo** lights, the young musicians of the **Big Band** played a Christmas repertoire with flutes, clarinets, saxophones, French horn, drums and a lead vocalist.",
+        ],
+      });
     },
   },
 ];
